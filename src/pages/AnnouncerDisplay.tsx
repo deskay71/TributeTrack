@@ -188,16 +188,16 @@ export default function AnnouncerDisplay() {
                       <p className="truncate text-sm text-white/50">{donorMeta(r)}</p>
                       {r.note && <p className="mt-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-sm italic text-white/80">“{r.note}”</p>}
                     </div>
-                    <div className="w-full flex flex-col items-end gap-2">
-                      <p className="font-display text-base font-bold whitespace-nowrap text-gold-300 tabular-nums sm:text-xl"><FittedMoney value={r.amount} currency={c} maxPx={40} /></p>
-                      <button
+                    <div className="shrink-0 text-right">
+                      <p className="font-display text-base font-bold whitespace-nowrap text-gold-300 tabular-nums sm:text-xl"><FittedMoney value={r.amount} currency={c} maxPx={22} /></p>
+                    </div>
+                    <button
                       onClick={() => toggle(r, true)}
                       className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white/80 transition hover:border-green-400/50 hover:bg-green-500/15 hover:text-green-300"
                       aria-label={`Mark donation from ${r.donor_name} as announced`}
                     >
                       <Check className="h-3.5 w-3.5" /> Announce
                     </button>
-                    </div>
                   </li>
                 ))}
                 {announced.length > 0 && (
@@ -214,16 +214,16 @@ export default function AnnouncerDisplay() {
                           <p className="truncate text-sm font-semibold">{r.donor_name}</p>
                           <p className="truncate text-xs text-white/40">{donorMeta(r)}</p>
                         </div>
-                        <div className="w-full flex items-center justify-end gap-3">
-                          <p className="font-display text-sm font-bold text-white/60 tabular-nums"><FittedMoney value={r.amount} currency={c} maxPx={30} /></p>
-                          <button
+                        <div className="shrink-0 text-right">
+                          <p className="font-display text-sm font-bold text-white/60 tabular-nums"><FittedMoney value={r.amount} currency={c} maxPx={18} /></p>
+                        </div>
+                        <button
                           onClick={() => toggle(r, false)}
                           className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/45 transition hover:border-white/40 hover:text-white/70"
                           aria-label={`Move donation from ${r.donor_name} back to pending`}
                         >
                           Undo
                         </button>
-                        </div>
                       </li>
                     ))}
                   </>

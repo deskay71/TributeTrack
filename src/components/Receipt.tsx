@@ -235,13 +235,22 @@ export function Receipt({ memorial, donation, mono = false }: { memorial: Receip
       <Line label="Donor:" style={{ left: '3mm', width: '61mm', top: '33.6mm' }}>
         {donation?.donor_name}
       </Line>
-      <Line label="To:" style={{ left: '3mm', width: '33mm', top: '39.6mm' }} valueSize={2.45}>
+      <Line label="To:" style={{ left: '3mm', width: '61mm', top: '38.8mm' }} valueSize={2.45}>
         {toLabel}
       </Line>
-      <Line label="Amt:" style={{ left: '38mm', width: '26mm', top: '39.6mm' }} valueSize={2.55}>
-        {amount}
-      </Line>
-      <div style={{ position: 'absolute', left: '3mm', width: '43mm', top: '45.6mm', display: 'flex', alignItems: 'flex-end', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+      {/* Amount on its own full-width line, with a shrink-to-fit font so the
+          full amount always shows even for very large sums */}
+      <div style={{ position: 'absolute', left: '3mm', width: '61mm', top: '43.6mm', display: 'flex', alignItems: 'flex-end' }}>
+        <span style={{ fontFamily: 'Montserrat, sans-serif', fontWeight: 700, fontSize: '2.85mm', color: '#111', lineHeight: 1, flexShrink: 0, marginRight: '0.4mm' }}>Amt:</span>
+        <FitText
+          text={amount || ' '}
+          max={2.55}
+          min={1.7}
+          className="min-w-0"
+          style={{ flex: 1, borderBottom: '0.22mm dotted #333', paddingLeft: '0.8mm', paddingBottom: '0.15mm', fontFamily: 'Inter, sans-serif', fontWeight: 600, color: '#1a1a1a' }}
+        />
+      </div>
+      <div style={{ position: 'absolute', left: '3mm', width: '43mm', top: '48.6mm', display: 'flex', alignItems: 'flex-end', whiteSpace: 'nowrap', overflow: 'hidden' }}>
         <span style={{ fontWeight: 700, fontSize: '2.85mm', lineHeight: 1 }}>Date:</span>
         <span style={{ marginLeft: '0.4mm', fontFamily: 'Montserrat, sans-serif', fontWeight: 500, fontSize: '2.45mm', lineHeight: 1 }}>
           <span style={{ borderBottom: '0.22mm dotted #333', padding: '0 0.8mm', fontWeight: 600 }}>{date ? date.day : '\u00A0\u00A0\u00A0\u00A0'}</span>
@@ -251,7 +260,7 @@ export function Receipt({ memorial, donation, mono = false }: { memorial: Receip
           {date ? date.year : '____'}
         </span>
       </div>
-      <Line label="Sign:" style={{ left: '47mm', width: '17mm', top: '45.6mm' }} />
+      <Line label="Sign:" style={{ left: '47mm', width: '17mm', top: '48.6mm' }} />
 
       {/* payment details */}
       <div
@@ -259,7 +268,7 @@ export function Receipt({ memorial, donation, mono = false }: { memorial: Receip
           position: 'absolute',
           left: '3mm',
           width: '61mm',
-          top: '51.2mm',
+          top: '52.4mm',
           fontFamily: 'Inter, sans-serif',
           fontSize: '2.05mm',
           lineHeight: 1.35,
