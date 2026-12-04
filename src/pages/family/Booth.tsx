@@ -430,7 +430,6 @@ function BoothConsole({
     const d = { ...(row as Donation), amount: Number((row as Donation).amount) }
     setLast(d)
     setF(blank())
-    toast(`Receipt ${receiptNo(d.receipt_no)} recorded: ${money(d.amount, m.currency)}`)
     if (print && prefs.autoPrint) printDonationReceipts(m, [d], session.rep_name)
     setTimeout(() => nameRef.current?.focus(), 50)
   }
