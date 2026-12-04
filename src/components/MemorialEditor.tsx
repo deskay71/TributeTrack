@@ -63,8 +63,6 @@ export function MemorialEditor({ initial, onSaved, submitLabel = 'Submit for app
     deceased_name: initial?.deceased_name || '',
     title_line: initial?.title_line || 'The Entire Family Of The Late',
     age: initial?.age != null ? String(initial.age) : '',
-    date_of_birth: initial?.date_of_birth || '',
-    date_of_death: initial?.date_of_death || '',
     burial_start: initial?.burial_start || today,
     location: initial?.location || '',
     family_contact_name: initial?.family_contact_name || profile?.display_name || '',
@@ -112,8 +110,6 @@ export function MemorialEditor({ initial, onSaved, submitLabel = 'Submit for app
         deceased_name: f.deceased_name.trim().replace(/\s+/g, ' '),
         title_line: f.title_line.trim() || 'The Entire Family Of The Late',
         age,
-        date_of_birth: f.date_of_birth || null,
-        date_of_death: f.date_of_death || null,
         burial_start: f.burial_start,
         burial_end: burialEnd,
         location: f.location.trim() || null,
@@ -145,17 +141,9 @@ export function MemorialEditor({ initial, onSaved, submitLabel = 'Submit for app
           <Field label="Full name of the deceased" required hint="Printed in large letters on every receipt.">
             <Input value={f.deceased_name} onChange={set('deceased_name')} placeholder="e.g. Peter Atitso Ocloo" required />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Age" hint="Shown in the receipt badge.">
-              <Input type="number" inputMode="numeric" min={0} max={130} value={f.age} onChange={set('age')} placeholder="e.g. 62" />
-            </Field>
-            <Field label="Date of birth">
-              <Input type="date" value={f.date_of_birth} onChange={set('date_of_birth')} />
-            </Field>
-            <Field label="Date of death">
-              <Input type="date" value={f.date_of_death} onChange={set('date_of_death')} />
-            </Field>
-          </div>
+          <Field label="Age" hint="Shown in the receipt badge.">
+            <Input type="number" inputMode="numeric" min={0} max={130} value={f.age} onChange={set('age')} placeholder="e.g. 62" />
+          </Field>
           <PhotoPicker label="Portrait (required)" hint="A clear head-and-shoulders photo. It appears on the right side of every receipt." value={photo} file={photoFile} onFile={setPhotoFile} onClear={() => { setPhoto(null); setPhotoFile(null) }} />
           <PhotoPicker round label="Small round photo (optional)" hint="Often a younger photo. Shown in the circle beside the blessing. The portrait is used if left empty." value={photo2} file={photo2File} onFile={setPhoto2File} onClear={() => { setPhoto2(null); setPhoto2File(null) }} />
         </section>

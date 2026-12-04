@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Ban, Check, FileSpreadsheet, LockKeyhole, MonitorPlay, Power, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, Ban, Check, FileSpreadsheet, LockKeyhole, Megaphone, MonitorPlay, Power, RotateCcw, X } from 'lucide-react'
 import { Alert, Button, Card, Field, LiveDot, MethodBadge, Modal, PageLoader, Stat, StatusBadge, Textarea, cx, useToast } from '../../components/ui'
 import { ReceiptPreview } from '../../components/Receipt'
+import { FittedMoney } from '../../components/FittedMoney'
 import { ActivityList } from '../../components/ActivityList'
 import { useMemorialData, summarize } from '../../lib/useMemorial'
-import { burialRange, fmtDate, fmtDateTime, fmtTime, money, receiptNo, recipientLabel } from '../../lib/format'
+import { burialRange, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { exportFullReport } from '../../lib/excel'
 import type { Profile } from '../../lib/types'
@@ -75,9 +76,9 @@ export default function AdminMemorialDetail() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat accent label="Collected" value={money(s.total, m.currency)} sub={`${s.count} donations`} />
-        <Stat label="Disbursed" value={money(s.disbursed, m.currency)} />
-        <Stat label="Balance" value={money(s.balance, m.currency)} />
+        <Stat accent label="Collected" value={<FittedMoney value={s.total} currency={m.currency} maxPx={26} />} sub={`${s.count} donations`} />
+        <Stat label="Disbursed" value={<FittedMoney value={s.disbursed} currency={m.currency} maxPx={26} />} />
+        <Stat label="Balance" value={<FittedMoney value={s.balance} currency={m.currency} maxPx={26} />} />
         <Stat label="Voided entries" value={s.voidCount} sub={`${representatives.length} representatives`} />
       </div>
 
@@ -89,8 +90,6 @@ export default function AdminMemorialDetail() {
               ['Account phone', owner?.phone],
               ['Contact person', m.family_contact_name],
               ['Contact phone', m.family_contact_phone],
-              ['Date of birth', fmtDate(m.date_of_birth)],
-              ['Date of death', fmtDate(m.date_of_death)],
               ['Burial day(s)', burialRange(m)],
               ['Venue', m.location],
               ['Receipt opening line', m.title_line],
@@ -110,6 +109,7 @@ export default function AdminMemorialDetail() {
         <Card title="Receipt preview">
           <ReceiptPreview width={440} memorial={m} donation={donations[0] || null} />
           <div className="mt-4 flex flex-wrap gap-2">
+            {(m.status === 'approved' || m.status === 'closed') && <a href={`/announce/${m.display_token}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<Megaphone className="h-4 w-4" />}>Announcer</Button></a>}
             {(m.status === 'approved' || m.status === 'closed') && <a href={`/live/${m.display_token}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<MonitorPlay className="h-4 w-4" />}>Live display</Button></a>}
             <Button size="sm" variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => exportFullReport(m, donations, disbursements)}>Financial workbook</Button>
           </div>
@@ -143,7 +143,7 @@ export default function AdminMemorialDetail() {
                     <td className={cx('tt-primary font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</td>
                     <td className="text-stone-600">{recipientLabel(d)}</td>
                     <td><MethodBadge method={d.method} /></td>
-                    <td className="text-right font-semibold tabular-nums">{money(d.amount, m.currency)}</td>
+                    <td className="text-right font-semibold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></td>
                     <td className="whitespace-nowrap text-stone-500">{fmtDate(d.created_at, { day: 'numeric', month: 'short' })} {fmtTime(d.created_at)}</td>
                     <td className="text-stone-500">{d.rep_name}</td>
                   </tr>

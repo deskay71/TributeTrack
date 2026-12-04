@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Activity, CheckCircle2, Clock3, HandCoins, RefreshCw, ScrollText, UsersRound, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Empty, LiveDot, PageLoader, Stat, StatusBadge } from '../../components/ui'
+import { FittedMoney } from '../../components/FittedMoney'
 import { axisMoney, burialRange, fmtDate, fmtTime, money, relTime } from '../../lib/format'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { loadAdminMemorials, loadStats, type AdminMemorial, type PlatformStats } from './adminData'
@@ -85,8 +86,8 @@ export default function AdminOverview() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat accent label="Total processed" value={money(t.total)} sub={`${t.count.toLocaleString()} donations recorded`} icon={<Wallet className="h-4.5 w-4.5" />} />
-        <Stat label="Today" value={money(t.today)} sub={`${t.today_count} donations today`} icon={<Activity className="h-4.5 w-4.5" />} />
+        <Stat accent label="Total processed" value={<FittedMoney value={t.total} maxPx={26} />} sub={`${t.count.toLocaleString()} donations recorded`} icon={<Wallet className="h-4.5 w-4.5" />} />
+        <Stat label="Today" value={<FittedMoney value={t.today} maxPx={26} />} sub={`${t.today_count} donations today`} icon={<Activity className="h-4.5 w-4.5" />} />
         <Stat label="Active booths now" value={stats.active_sessions.length} sub={`${st.approved || 0} active memorials`} icon={<LiveDot className="h-2.5 w-2.5" />} />
         <Stat label="Pending approval" value={st.pending || 0} sub={`${stats.users} family accounts, ${stats.signups_30d} new in 30 days`} icon={<Clock3 className="h-4.5 w-4.5" />} />
       </div>
@@ -147,7 +148,7 @@ export default function AdminOverview() {
                         <p className="line-clamp-2 font-semibold text-stone-900">{s.deceased_name}</p>
                         <p className="text-xs text-stone-500">{s.rep_name} &middot; since {fmtTime(s.started_at)} &middot; last seen {relTime(s.last_seen_at)}</p>
                       </div>
-                      <span className="font-semibold tabular-nums">{money(Number(p?.total || 0))}</span>
+                      <span className="font-semibold"><FittedMoney value={Number(p?.total || 0)} maxPx={16} /></span>
                     </Link>
                   </li>
                 )
@@ -189,7 +190,7 @@ export default function AdminOverview() {
                     <td><Link to={`/admin/memorials/${r.memorial_id}`} className="font-semibold text-stone-900 hover:text-maroon-800">{r.m.deceased_name}</Link><p className="text-xs text-stone-500">Last donation {relTime(r.last_at)}</p></td>
                     <td><StatusBadge status={r.m.status} /></td>
                     <td className="tabular-nums">{r.count}</td>
-                    <td className="text-right font-semibold tabular-nums">{money(Number(r.total || 0))}</td>
+                    <td className="text-right font-semibold"><FittedMoney value={Number(r.total || 0)} maxPx={16} /></td>
                   </tr>
                 ))}
               </tbody>

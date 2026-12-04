@@ -10,6 +10,7 @@ const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
 const LiveDisplay = lazy(() => import('./pages/LiveDisplay'))
+const AnnouncerDisplay = lazy(() => import('./pages/AnnouncerDisplay'))
 const FamilyHome = lazy(() => import('./pages/family/FamilyHome'))
 const MemorialForm = lazy(() => import('./pages/family/MemorialForm'))
 const MemorialLayout = lazy(() => import('./pages/family/MemorialLayout'))
@@ -46,7 +47,7 @@ function Shell() {
   const [minDone, setMinDone] = useState(false)
   const [gone, setGone] = useState(false)
   useEffect(() => {
-    const t = setTimeout(() => setMinDone(true), 2300)
+    const t = setTimeout(() => setMinDone(true), 2950)
     return () => clearTimeout(t)
   }, [])
   const ready = minDone && !loading
@@ -66,6 +67,7 @@ function Shell() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/live/:token" element={<LiveDisplay />} />
+            <Route path="/announce/:token" element={<AnnouncerDisplay />} />
             <Route path="/account" element={<RequireAuth><BoothLockGuard><Account /></BoothLockGuard></RequireAuth>} />
 
             <Route path="/app" element={<RequireAuth role="family"><BoothLockGuard><FamilyHome /></BoothLockGuard></RequireAuth>} />

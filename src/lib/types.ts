@@ -17,8 +17,6 @@ export interface Memorial {
   deceased_name: string
   title_line: string
   age: number | null
-  date_of_birth: string | null
-  date_of_death: string | null
   burial_start: string
   burial_end: string
   location: string | null
