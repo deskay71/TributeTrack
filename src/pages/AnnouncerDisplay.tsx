@@ -110,7 +110,6 @@ export default function AnnouncerDisplay() {
 
   const m = board.memorial
   const c = m.currency
-  const t = board.totals
   const img = photoUrl(m.photo_path)
   const next = pending[0]
 
@@ -153,30 +152,6 @@ export default function AnnouncerDisplay() {
                 <p className="text-sm font-medium tracking-wide text-gold-300/90 lg:text-base">{m.title_line}</p>
                 <h1 className="mt-1 font-serif text-3xl leading-tight break-words sm:text-4xl lg:text-5xl">{m.deceased_name}</h1>
                 <p className="mt-2 text-sm text-white/60 sm:text-base lg:text-lg">{m.age != null ? `Aged ${m.age} · ` : ''}{burialRange(m)}{m.location ? ` · ${m.location}` : ''}</p>
-              </div>
-            </div>
-
-            {/* totals */}
-            <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-6">
-              <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Total contributions received</p>
-              <p className="mt-2 font-display leading-none font-extrabold tracking-tight sm:mt-3"><FittedMoney value={t.total} currency={c} maxPx={52} className="text-[clamp(1.9rem,8vw,3.25rem)]" /></p>
-              <div className="mt-5 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 sm:gap-4">
-                <div className="flex items-baseline justify-between gap-4 sm:block">
-                  <p className="text-xs tracking-wider text-white/50 uppercase">Today</p>
-                  <p className="font-display text-lg font-bold sm:mt-1 sm:text-xl"><FittedMoney value={t.today} currency={c} maxPx={22} /></p>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 sm:block">
-                  <p className="text-xs tracking-wider text-white/50 uppercase">Donations</p>
-                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.count}</p>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 sm:block">
-                  <p className="text-xs tracking-wider text-white/50 uppercase">Announced</p>
-                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.announced}</p>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 sm:block">
-                  <p className="text-xs tracking-wider text-white/50 uppercase">To announce</p>
-                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.pending}</p>
-                </div>
               </div>
             </div>
 
