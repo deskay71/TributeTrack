@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Expand, Shrink, WifiOff } from 'lucide-react'
 import { LogoMark, Wordmark } from '../components/Logo'
+import { FittedMoney } from '../components/FittedMoney'
 import { burialRange, fmtTime, METHOD_SHORT, money } from '../lib/format'
+import { useFitText } from '../lib/useFit'
 import { photoUrl, supabase } from '../lib/supabase'
 
 interface Board {
@@ -82,6 +84,8 @@ export default function LiveDisplay() {
   }, [])
 
   const total = useAnimatedNumber(board?.totals.total || 0)
+  const totalText = money(total, board?.memorial?.currency || 'GHS')
+  const { ref: totalRef, fontSize: totalSize } = useFitText<HTMLParagraphElement>(totalText, 64, 22)
 
   if (state === 'missing')
     return (
@@ -150,7 +154,7 @@ export default function LiveDisplay() {
             {/* total */}
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-8 lg:p-10">
               <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Total contributions received</p>
-              <p className="mt-3 font-display text-[clamp(2.1rem,10.5vw,3.75rem)] leading-none font-extrabold tracking-tight tabular-nums lg:text-8xl">{money(total, c)}</p>
+              <p ref={totalRef} className="mt-3 font-display leading-none font-extrabold tracking-tight tabular-nums whitespace-nowrap" style={{ fontSize: totalSize }}>{totalText}</p>
               <div className="mt-6 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-3 sm:gap-6 sm:pt-6">
                 <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Today</p><p className="font-display text-xl font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-2xl lg:text-3xl">{money(t.today, c)}</p></div>
                 <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Donations</p><p className="font-display text-xl font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-2xl lg:text-3xl">{t.count}</p></div>
@@ -173,7 +177,7 @@ export default function LiveDisplay() {
                 {board.by_recipient.slice(0, 6).map((r) => (
                   <div key={r.label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                     <p className="truncate text-sm text-white/60">{r.label}</p>
-                    <p className="mt-1 font-display text-xl font-bold tabular-nums">{money(r.total, c)}</p>
+                    <p className="mt-1 font-display font-bold"><FittedMoney value={r.total} currency={c} maxPx={28} className="text-xl" /></p>
                     <p className="text-xs text-white/40">{r.count} donations</p>
                   </div>
                 ))}

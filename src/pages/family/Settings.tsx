@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Copy, ExternalLink, MonitorPlay, RefreshCw, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, Megaphone, MonitorPlay, RefreshCw, Trash2 } from 'lucide-react'
 import { useMemorialCtx } from './MemorialLayout'
 import { Alert, Button, Card, Input, useToast } from '../../components/ui'
 import { MemorialEditor } from '../../components/MemorialEditor'
@@ -12,6 +12,7 @@ export default function Settings() {
   const toast = useToast()
   const nav = useNavigate()
   const link = `${window.location.origin}/live/${m.display_token}`
+  const announcerLink = `${window.location.origin}/announce/${m.display_token}`
   const [busy, setBusy] = useState<string | null>(null)
 
   async function regenerate() {
@@ -63,6 +64,20 @@ export default function Settings() {
           </div>
         ) : (
           <Alert tone="info" title="Available after approval"><span className="inline-flex items-center gap-1.5"><MonitorPlay className="h-4 w-4" /> The live display link is activated when the memorial is approved.</span></Alert>
+        )}
+      </Card>
+
+      <Card title="Announcer display (donation caller)" subtitle="Open this private link on the announcer's screen. Donations are listed largest first with the supporter's note, and can be checked off once announced. No login required, so share it only with the announcer.">
+        {m.status === 'approved' || m.status === 'closed' ? (
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input readOnly value={announcerLink} className="font-mono text-[13px]" onFocus={(e) => e.target.select()} />
+            <div className="flex gap-2">
+              <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={() => { navigator.clipboard?.writeText(announcerLink); toast('Link copied.') }}>Copy</Button>
+              <a href={announcerLink} target="_blank" rel="noreferrer"><Button icon={<Megaphone className="h-4 w-4" />}>Open</Button></a>
+            </div>
+          </div>
+        ) : (
+          <Alert tone="info" title="Available after approval"><span className="inline-flex items-center gap-1.5"><Megaphone className="h-4 w-4" /> The announcer display link is activated when the memorial is approved.</span></Alert>
         )}
       </Card>
 
