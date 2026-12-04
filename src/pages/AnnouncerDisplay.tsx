@@ -3,16 +3,20 @@ import { useParams } from 'react-router-dom'
 import { Check, Expand, Shrink, WifiOff } from 'lucide-react'
 import { LogoMark, Wordmark } from '../components/Logo'
 import { FittedMoney } from '../components/FittedMoney'
-
-import { errMsg, supabase } from '../lib/supabase'
+import { CATEGORY_LABEL, burialRange } from '../lib/format'
+import { errMsg, photoUrl, supabase } from '../lib/supabase'
 
 interface Board {
-  memorial: { id: string; deceased_name: string; title_line: string; burial_start: string; burial_end: string; location: string | null; photo_path: string | null; currency: string; status: string }
+  memorial: { id: string; deceased_name: string; title_line: string; age: number | null; burial_start: string; burial_end: string; location: string | null; photo_path: string | null; currency: string; status: string }
+  totals: { total: number; count: number; cash: number; momo: number; bank: number; today: number; announced: number; pending: number }
   ranked: {
     id: string
     receipt_no: number
     donor_name: string
+    donor_category: string
+    affiliation: string | null
     amount: number
+    method: string
     note: string | null
     created_at: string
     recipient: string
@@ -106,6 +110,12 @@ export default function AnnouncerDisplay() {
 
   const m = board.memorial
   const c = m.currency
+  const t = board.totals
+  const img = photoUrl(m.photo_path)
+  const next = pending[0]
+
+  const donorMeta = (r: Board['ranked'][number]) =>
+    [CATEGORY_LABEL[r.donor_category] || r.donor_category, r.affiliation, `To ${r.recipient}`].filter(Boolean).join(' · ')
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-maroon-950 text-white">
@@ -115,10 +125,7 @@ export default function AnnouncerDisplay() {
         <header className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <LogoMark size={34} tone="light" />
-            <div className="min-w-0">
-              <Wordmark tone="light" className="hidden text-lg sm:block" />
-              <h1 className="truncate font-serif text-lg font-bold sm:text-xl">{m.deceased_name}</h1>
-            </div>
+            <Wordmark tone="light" className="hidden text-lg sm:block" />
           </div>
           <div className="flex shrink-0 items-center gap-2 text-sm sm:gap-4">
             {state === 'offline' && <span className="flex items-center gap-1.5 text-amber-300"><WifiOff className="h-4 w-4" />Reconnecting</span>}
@@ -132,67 +139,123 @@ export default function AnnouncerDisplay() {
           </div>
         </header>
 
-        {/* ranked feed */}
-        <div className="mt-6 flex flex-1 flex-col rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-5 py-4 sm:px-6">
-            <h2 className="font-display text-lg font-bold">Donations by amount</h2>
-            <span className="text-sm text-white/50">Check each donation once announced</span>
+        <div className="mt-6 grid flex-1 gap-6 sm:mt-8 sm:gap-8 xl:grid-cols-[1.1fr_1.4fr]">
+          {/* left column */}
+          <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
+            {/* hero */}
+            <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:gap-6 sm:text-left">
+              {img && (
+                <div className="shrink-0 rounded-2xl bg-gradient-to-br from-gold-300 via-gold-600 to-gold-300 p-1 shadow-2xl">
+                  <img src={img} alt="" className="h-28 w-24 rounded-xl object-cover object-top sm:h-32 sm:w-26 lg:h-40 lg:w-32" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-medium tracking-wide text-gold-300/90 lg:text-base">{m.title_line}</p>
+                <h1 className="mt-1 font-serif text-3xl leading-tight break-words sm:text-4xl lg:text-5xl">{m.deceased_name}</h1>
+                <p className="mt-2 text-sm text-white/60 sm:text-base lg:text-lg">{m.age != null ? `Aged ${m.age} · ` : ''}{burialRange(m)}{m.location ? ` · ${m.location}` : ''}</p>
+              </div>
+            </div>
+
+            {/* totals */}
+            <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-6">
+              <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Total contributions received</p>
+              <p className="mt-2 font-display leading-none font-extrabold tracking-tight sm:mt-3"><FittedMoney value={t.total} currency={c} maxPx={52} className="text-[clamp(1.9rem,8vw,3.25rem)]" /></p>
+              <div className="mt-5 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 sm:gap-4">
+                <div className="flex items-baseline justify-between gap-4 sm:block">
+                  <p className="text-xs tracking-wider text-white/50 uppercase">Today</p>
+                  <p className="font-display text-lg font-bold sm:mt-1 sm:text-xl"><FittedMoney value={t.today} currency={c} maxPx={22} /></p>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 sm:block">
+                  <p className="text-xs tracking-wider text-white/50 uppercase">Donations</p>
+                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.count}</p>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 sm:block">
+                  <p className="text-xs tracking-wider text-white/50 uppercase">Announced</p>
+                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.announced}</p>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 sm:block">
+                  <p className="text-xs tracking-wider text-white/50 uppercase">To announce</p>
+                  <p className="font-display text-lg font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-xl">{t.pending}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* next up */}
+            {next && (
+              <div className="rounded-3xl border border-gold-400/30 bg-gold-400/[0.07] p-5 backdrop-blur sm:p-6">
+                <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase">
+                  <span className="tt-live-dot inline-block h-2 w-2 rounded-full bg-gold-400" /> Next to announce
+                </div>
+                <p className="mt-2 truncate font-serif text-xl font-bold sm:text-2xl">{next.donor_name}</p>
+                <p className="mt-1 truncate text-sm text-white/50">{donorMeta(next)}</p>
+                <p className="mt-1 font-display text-3xl font-extrabold text-gold-300 sm:text-4xl"><FittedMoney value={next.amount} currency={c} maxPx={40} /></p>
+                {next.note && <p className="mt-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-sm italic text-white/80">“{next.note}”</p>}
+              </div>
+            )}
           </div>
 
-          {board.ranked.length === 0 ? (
-            <p className="px-6 py-16 text-center text-white/50">Contributions will appear here, largest first, as they are received.</p>
-          ) : (
-            <ul className="flex-1 divide-y divide-white/5 overflow-y-auto">
-              {pending.map((r, i) => (
-                <li key={r.id} className={`flex flex-wrap items-start gap-3 px-5 py-4 transition-colors sm:gap-4 sm:px-6 duration-1000 ${fresh.has(r.id) ? 'tt-fade-up bg-gold-500/15' : ''} ${i === 0 ? 'bg-gold-400/[0.06]' : ''}`}>
-                  <div className="flex w-11 shrink-0 items-center justify-center rounded-full bg-gold-500/15 font-display text-sm font-bold text-gold-300 tabular-nums">{i + 1}</div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold sm:text-lg">{r.donor_name}</p>
-                    <p className="truncate text-sm text-white/50">To {r.recipient}</p>
-                    {r.note && <p className="mt-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-sm italic text-white/80">“{r.note}”</p>}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-display text-base font-bold whitespace-nowrap text-gold-300 tabular-nums sm:text-xl"><FittedMoney value={r.amount} currency={c} maxPx={22} /></p>
-                  </div>
-                  <button
-                    onClick={() => toggle(r, true)}
-                    className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white/80 transition hover:border-green-400/50 hover:bg-green-500/15 hover:text-green-300"
-                    aria-label={`Mark donation from ${r.donor_name} as announced`}
-                  >
-                    <Check className="h-3.5 w-3.5" /> Announce
-                  </button>
-                </li>
-              ))}
-              {announced.length > 0 && (
-                <>
-                  <li className="px-5 py-2 text-xs font-semibold tracking-wider text-white/40 uppercase sm:px-6">Announced · {announced.length}</li>
-                  {announced.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 opacity-55 transition-opacity duration-1000 sm:gap-4 sm:px-6">
-                      <div className="flex w-11 shrink-0 items-center justify-center">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500/20 text-green-300">
-                          <Check className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{r.donor_name}</p>
-                        <p className="truncate text-xs text-white/40">To {r.recipient}</p>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <p className="font-display text-sm font-bold text-white/60 tabular-nums"><FittedMoney value={r.amount} currency={c} maxPx={18} /></p>
-                      </div>
-                      <button
-                        onClick={() => toggle(r, false)}
-                        className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/45 transition hover:border-white/40 hover:text-white/70"
-                        aria-label={`Move donation from ${r.donor_name} back to pending`}
-                      >
-                        Undo
-                      </button>
-                    </li>
-                  ))}
-                </>
-              )}
-            </ul>
-          )}
+          {/* ranked feed */}
+          <div className="flex min-w-0 flex-col rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-white/10 px-5 py-4 sm:px-6">
+              <h2 className="font-display text-lg font-bold">Donations by amount</h2>
+              <span className="text-sm text-white/50">Check each donation once announced</span>
+            </div>
+
+            {board.ranked.length === 0 ? (
+              <p className="px-6 py-16 text-center text-white/50">Contributions will appear here, largest first, as they are received.</p>
+            ) : (
+              <ul className="flex-1 divide-y divide-white/5 overflow-y-auto">
+                {pending.map((r, i) => (
+                  <li key={r.id} className={`flex flex-wrap items-start gap-3 px-5 py-4 transition-colors sm:gap-4 sm:px-6 duration-1000 ${fresh.has(r.id) ? 'tt-fade-up bg-gold-500/15' : ''} ${i === 0 ? 'bg-gold-400/[0.06]' : ''}`}>
+                    <div className="flex w-11 shrink-0 items-center justify-center rounded-full bg-gold-500/15 font-display text-sm font-bold text-gold-300 tabular-nums">{i + 1}</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-semibold sm:text-lg">{r.donor_name}</p>
+                      <p className="truncate text-sm text-white/50">{donorMeta(r)}</p>
+                      {r.note && <p className="mt-1.5 rounded-lg bg-white/[0.06] px-3 py-1.5 text-sm italic text-white/80">“{r.note}”</p>}
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="font-display text-base font-bold whitespace-nowrap text-gold-300 tabular-nums sm:text-xl"><FittedMoney value={r.amount} currency={c} maxPx={22} /></p>
+                    </div>
+                    <button
+                      onClick={() => toggle(r, true)}
+                      className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-bold text-white/80 transition hover:border-green-400/50 hover:bg-green-500/15 hover:text-green-300"
+                      aria-label={`Mark donation from ${r.donor_name} as announced`}
+                    >
+                      <Check className="h-3.5 w-3.5" /> Announce
+                    </button>
+                  </li>
+                ))}
+                {announced.length > 0 && (
+                  <>
+                    <li className="px-5 py-2 text-xs font-semibold tracking-wider text-white/40 uppercase sm:px-6">Announced · {announced.length}</li>
+                    {announced.map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 opacity-55 transition-opacity duration-1000 sm:gap-4 sm:px-6">
+                        <div className="flex w-11 shrink-0 items-center justify-center">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500/20 text-green-300">
+                            <Check className="h-3.5 w-3.5" />
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{r.donor_name}</p>
+                          <p className="truncate text-xs text-white/40">{donorMeta(r)}</p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-display text-sm font-bold text-white/60 tabular-nums"><FittedMoney value={r.amount} currency={c} maxPx={18} /></p>
+                        </div>
+                        <button
+                          onClick={() => toggle(r, false)}
+                          className="flex shrink-0 items-center gap-1.5 self-center rounded-full border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/45 transition hover:border-white/40 hover:text-white/70"
+                          aria-label={`Move donation from ${r.donor_name} back to pending`}
+                        >
+                          Undo
+                        </button>
+                      </li>
+                    ))}
+                  </>
+                )}
+              </ul>
+            )}
+          </div>
         </div>
 
         <footer className="mt-8 text-center text-xs text-white/35">Every contribution. Accounted for. · Updates every few seconds</footer>
