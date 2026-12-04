@@ -89,8 +89,6 @@ export default function AdminMemorialDetail() {
               ['Account phone', owner?.phone],
               ['Contact person', m.family_contact_name],
               ['Contact phone', m.family_contact_phone],
-              ['Date of birth', fmtDate(m.date_of_birth)],
-              ['Date of death', fmtDate(m.date_of_death)],
               ['Burial day(s)', burialRange(m)],
               ['Venue', m.location],
               ['Receipt opening line', m.title_line],

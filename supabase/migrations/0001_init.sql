@@ -67,8 +67,6 @@ create table public.memorials (
   deceased_name text not null check (length(trim(deceased_name)) > 1),
   title_line text not null default 'The Entire Family Of The Late',
   age int check (age between 0 and 130),
-  date_of_birth date,
-  date_of_death date,
   burial_start date not null,
   burial_end date not null,
   location text,
@@ -392,7 +390,7 @@ grant select on public.profiles to authenticated;
 grant update (display_name, phone) on public.profiles to authenticated;
 
 grant select, insert, delete on public.memorials to authenticated;
-grant update (deceased_name, title_line, age, date_of_birth, date_of_death, burial_start, burial_end, location,
+grant update (deceased_name, title_line, age, burial_start, burial_end, location,
               family_contact_name, family_contact_phone, photo_path, secondary_photo_path, receipt_message,
               display_show_names) on public.memorials to authenticated;
 
