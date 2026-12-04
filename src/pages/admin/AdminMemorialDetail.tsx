@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Ban, Check, FileSpreadsheet, LockKeyhole, MonitorPlay, Power, RotateCcw, X } from 'lucide-react'
+import { ArrowLeft, Ban, Check, FileSpreadsheet, LockKeyhole, Megaphone, MonitorPlay, Power, RotateCcw, X } from 'lucide-react'
 import { Alert, Button, Card, Field, LiveDot, MethodBadge, Modal, PageLoader, Stat, StatusBadge, Textarea, cx, useToast } from '../../components/ui'
 import { ReceiptPreview } from '../../components/Receipt'
 import { ActivityList } from '../../components/ActivityList'
@@ -108,6 +108,7 @@ export default function AdminMemorialDetail() {
         <Card title="Receipt preview">
           <ReceiptPreview width={440} memorial={m} donation={donations[0] || null} />
           <div className="mt-4 flex flex-wrap gap-2">
+            {(m.status === 'approved' || m.status === 'closed') && <a href={`/announce/${m.display_token}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<Megaphone className="h-4 w-4" />}>Announcer</Button></a>}
             {(m.status === 'approved' || m.status === 'closed') && <a href={`/live/${m.display_token}`} target="_blank" rel="noreferrer"><Button size="sm" variant="secondary" icon={<MonitorPlay className="h-4 w-4" />}>Live display</Button></a>}
             <Button size="sm" variant="secondary" icon={<FileSpreadsheet className="h-4 w-4" />} onClick={() => exportFullReport(m, donations, disbursements)}>Financial workbook</Button>
           </div>

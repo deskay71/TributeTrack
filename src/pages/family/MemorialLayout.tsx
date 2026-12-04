@@ -5,6 +5,7 @@ import {
   FileBarChart2,
   HandCoins,
   LayoutDashboard,
+  Megaphone,
   MonitorPlay,
   ReceiptText,
   Settings as SettingsIcon,
@@ -115,6 +116,11 @@ export default function MemorialLayout() {
                 </span>
               )}
               <span title={live ? 'Live updates connected' : 'Reconnecting'} className={cx('hidden h-2 w-2 rounded-full md:inline-block', live ? 'bg-green-500' : 'bg-amber-400')} />
+              {approved && (
+                <a href={`/announce/${memorial.display_token}`} target="_blank" rel="noreferrer" className="hidden sm:block">
+                  <Button variant="secondary" size="sm" icon={<Megaphone className="h-4 w-4" />}>Announcer</Button>
+                </a>
+              )}
               {approved && (
                 <a href={`/live/${memorial.display_token}`} target="_blank" rel="noreferrer" className="hidden sm:block">
                   <Button variant="secondary" size="sm" icon={<MonitorPlay className="h-4 w-4" />}>Live display</Button>
