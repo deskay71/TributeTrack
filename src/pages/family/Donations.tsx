@@ -126,7 +126,7 @@ export default function Donations() {
                 {pageRows.map((d) => (
                   <tr key={d.id} className={cx(freshIds.has(d.id) && 'tt-new-row', d.status === 'void' && 'bg-red-50/40')}>
                     <td className="font-mono text-xs text-stone-500">{receiptNo(d.receipt_no)}</td>
-                    <td>
+                    <td className="tt-primary">
                       <p className={cx('font-semibold text-stone-900', d.status === 'void' && 'line-through opacity-60')}>{d.donor_name}</p>
                       <p className="text-xs text-stone-500">{[CATEGORY_LABEL[d.donor_category], d.affiliation].filter(Boolean).join(' \u00B7 ')}</p>
                       {d.status === 'void' && <Badge tone="red" className="mt-1">Void: {d.void_reason}</Badge>}
@@ -169,7 +169,7 @@ export default function Donations() {
       <Modal open={!!view} onClose={() => setView(null)} size="lg" title={view ? `Receipt ${receiptNo(view.receipt_no)}` : ''} footer={view && <Button icon={<Printer className="h-4 w-4" />} onClick={() => printDonationReceipts(m, [view])}>Print receipt</Button>}>
         {view && (
           <div className="space-y-5">
-            <div className="flex justify-center"><ReceiptPreview width={Math.min(560, window.innerWidth - 80)} memorial={m} donation={view} /></div>
+            <div className="flex justify-center"><ReceiptPreview width={560} memorial={m} donation={view} /></div>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               {[
                 ['Donor', view.donor_name],

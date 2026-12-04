@@ -29,7 +29,7 @@ function PhotoPicker({ label, hint, value, file, onFile, onClear, round }: { lab
         </button>
         <div className="min-w-0 text-[13px] text-stone-500">
           <p>{hint}</p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="secondary" onClick={() => ref.current?.click()}>
               {preview ? 'Change photo' : 'Upload photo'}
             </Button>

@@ -134,7 +134,7 @@ export default function MemorialLayout() {
           </nav>
         </header>
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-8">
           {memorial.status === 'pending' && (
             <Alert tone="warn" className="mb-6" title="Awaiting administrator approval">
               Your memorial has been submitted. While you wait, add your booth representatives and recipients under Team and recipients. The donation booth unlocks once the memorial is approved.

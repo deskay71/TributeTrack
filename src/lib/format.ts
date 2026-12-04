@@ -16,6 +16,14 @@ export function compactMoney(n: number, currency = 'GHS') {
   return money(n, currency)
 }
 
+/** Short, symbol-free figure for chart axes, e.g. 1.5K, 12K, 2.4M. */
+export function axisMoney(n: number) {
+  const a = Math.abs(n)
+  if (a >= 1_000_000) return `${+(n / 1_000_000).toFixed(1)}M`
+  if (a >= 1000) return `${+(n / 1000).toFixed(1)}K`
+  return String(Math.round(n))
+}
+
 const d = (s: string | Date) => (typeof s === 'string' && s.length === 10 ? new Date(s + 'T12:00:00Z') : new Date(s))
 
 export function fmtDate(s?: string | Date | null, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) {

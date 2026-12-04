@@ -5,7 +5,7 @@ import { Banknote, CalendarClock, HandCoins, Landmark, Power, ReceiptText, Smart
 import { useMemorialCtx } from './MemorialLayout'
 import { Badge, Button, Card, Empty, LiveDot, MethodBadge, Stat, cx, useToast } from '../../components/ui'
 import { summarize } from '../../lib/useMemorial'
-import { burialDays, compactMoney, dayKey, fmtDate, fmtTime, money, recipientLabel, relTime, todayKey, CATEGORY_LABEL } from '../../lib/format'
+import { axisMoney, burialDays, dayKey, fmtDate, fmtTime, money, recipientLabel, relTime, todayKey, CATEGORY_LABEL } from '../../lib/format'
 import { errMsg, supabase } from '../../lib/supabase'
 
 export default function Overview() {
@@ -102,7 +102,7 @@ export default function Overview() {
                   </defs>
                   <CartesianGrid stroke="#f0ece6" vertical={false} />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} minTickGap={20} />
-                  <YAxis tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} width={64} tickFormatter={(v) => compactMoney(v, m.currency)} />
+                  <YAxis tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} width={44} tickFormatter={(v) => axisMoney(v)} />
                   <Tooltip formatter={(v, n) => [money(Number(v), m.currency), n === 'cumulative' ? 'Running total' : 'This hour']} contentStyle={{ borderRadius: 10, border: '1px solid #e7e5e4', fontSize: 12 }} />
                   <Area type="monotone" dataKey="cumulative" stroke="#75141c" strokeWidth={2.2} fill="url(#gCum)" />
                 </AreaChart>
@@ -180,7 +180,7 @@ export default function Overview() {
                   {donations.slice(0, 10).map((d) => (
                     <tr key={d.id} className={cx(freshIds.has(d.id) && 'tt-new-row', d.status === 'void' && 'opacity-50')}>
                       <td className="font-mono text-xs text-stone-500">{String(d.receipt_no).padStart(4, '0')}</td>
-                      <td>
+                      <td className="tt-primary">
                         <p className={cx('font-semibold text-stone-900', d.status === 'void' && 'line-through')}>{d.donor_name}</p>
                         {d.affiliation && <p className="text-xs text-stone-500">{d.affiliation}</p>}
                       </td>

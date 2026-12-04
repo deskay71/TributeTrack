@@ -141,27 +141,27 @@ export function Card({ children, className, title, action, subtitle, bodyClass }
   return (
     <section className={cx('tt-card', className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-5 py-4">
-          <div>
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-100 px-4 py-4 sm:px-5">
+          <div className="min-w-0">
             {title && <h3 className="font-display text-[15px] font-bold text-stone-900">{title}</h3>}
             {subtitle && <p className="mt-0.5 text-[13px] text-stone-500">{subtitle}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className={cx(bodyClass ?? 'p-5')}>{children}</div>
+      <div className={cx('min-w-0', bodyClass ?? 'p-4 sm:p-5')}>{children}</div>
     </section>
   )
 }
 
 export function Stat({ label, value, sub, icon, accent = false, className }: { label: ReactNode; value: ReactNode; sub?: ReactNode; icon?: ReactNode; accent?: boolean; className?: string }) {
   return (
-    <div className={cx('relative overflow-hidden rounded-2xl p-5', accent ? 'bg-gradient-to-br from-maroon-800 to-maroon-950 text-white shadow-lg shadow-maroon-900/20' : 'tt-card', className)}>
+    <div className={cx('relative min-w-0 overflow-hidden rounded-2xl p-4 sm:p-5', accent ? 'bg-gradient-to-br from-maroon-800 to-maroon-950 text-white shadow-lg shadow-maroon-900/20' : 'tt-card', className)}>
       <div className="flex items-start justify-between gap-3">
         <p className={cx('text-[12px] font-semibold tracking-wider uppercase', accent ? 'text-gold-300' : 'text-stone-500')}>{label}</p>
         {icon && <span className={cx('rounded-lg p-2', accent ? 'bg-white/10 text-gold-300' : 'bg-maroon-50 text-maroon-700')}>{icon}</span>}
       </div>
-      <p className={cx('mt-2 font-display text-[1.65rem] leading-tight font-bold tabular-nums', accent ? 'text-white' : 'text-stone-900')}>{value}</p>
+      <p className={cx('mt-2 font-display text-[1.45rem] leading-tight font-bold break-words tabular-nums sm:text-[1.65rem]', accent ? 'text-white' : 'text-stone-900')}>{value}</p>
       {sub && <p className={cx('mt-1 text-[13px]', accent ? 'text-white/70' : 'text-stone-500')}>{sub}</p>}
     </div>
   )
@@ -269,7 +269,7 @@ export const useToast = () => useContext(ToastCtx)
 
 export function Segmented<T extends string>({ value, onChange, options, className, size = 'md' }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; className?: string; size?: 'md' | 'lg' }) {
   return (
-    <div className={cx('inline-flex rounded-xl bg-stone-100 p-1', className)}>
+    <div className={cx('inline-flex max-w-full rounded-xl bg-stone-100 p-1', className)}>
       {options.map((o) => (
         <button
           type="button"
@@ -277,7 +277,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           onClick={() => onChange(o.value)}
           className={cx(
             'flex-1 cursor-pointer rounded-lg font-semibold whitespace-nowrap transition',
-            size === 'lg' ? 'px-4 py-2.5 text-[15px]' : 'px-3 py-1.5 text-[13px]',
+            size === 'lg' ? 'px-2.5 py-2.5 text-sm sm:px-4 sm:text-[15px]' : 'px-2.5 py-1.5 text-[13px] sm:px-3',
             value === o.value ? 'bg-white text-maroon-800 shadow-sm ring-1 ring-stone-200' : 'text-stone-500 hover:text-stone-800',
           )}
         >

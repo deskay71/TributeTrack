@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { PageLoader, ToastProvider } from './components/ui'
 import { Preloader } from './components/Preloader'
 import { BoothLockGuard } from './components/BoothLockGuard'
+import { useTableLabels } from './lib/tableLabels'
 
 const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
@@ -41,6 +42,7 @@ function RequireAuth({ children, role }: { children: ReactNode; role?: 'admin' |
 
 function Shell() {
   const { loading } = useAuth()
+  useTableLabels()
   const [minDone, setMinDone] = useState(false)
   const [gone, setGone] = useState(false)
   useEffect(() => {

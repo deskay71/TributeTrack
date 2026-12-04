@@ -62,7 +62,7 @@ export default function FamilyHome() {
         ) : (
           <div className="mt-8 grid gap-4">
             {rows.map((m) => {
-              const total = m.donations.filter((d) => d.status === 'valid').reduce((a, b) => a + Number(b.amount), 0)
+              const total = (m.donations || []).filter((d) => d.status === 'valid').reduce((a, b) => a + Number(b.amount), 0)
               const img = photoUrl(m.photo_path)
               return (
                 <Link key={m.id} to={`/app/m/${m.id}`} className="tt-card group flex items-center gap-5 p-4 transition hover:border-maroon-200 hover:shadow-lg sm:p-5">
