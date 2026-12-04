@@ -47,7 +47,7 @@ function Shell() {
   const [minDone, setMinDone] = useState(false)
   const [gone, setGone] = useState(false)
   useEffect(() => {
-    const t = setTimeout(() => setMinDone(true), 2950)
+    const t = setTimeout(() => setMinDone(true), 5000)
     return () => clearTimeout(t)
   }, [])
   const ready = minDone && !loading

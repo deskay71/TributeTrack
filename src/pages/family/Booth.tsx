@@ -23,7 +23,7 @@ import { ReceiptPreview } from '../../components/Receipt'
 import { Alert, Button, Field, Input, MethodBadge, Modal, PageLoader, Segmented, Select, cx, useToast } from '../../components/ui'
 import { FittedMoney } from '../../components/FittedMoney'
 import { useAuth } from '../../lib/auth'
-import { clearBoothLock, clearBoothSession, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothLock, type PrintPrefs } from '../../lib/booth'
+import { clearBoothIdleLock, clearBoothLock, clearBoothSession, getBoothIdleLock, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothIdleLock, setBoothLock, type PrintPrefs } from '../../lib/booth'
 import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
@@ -32,6 +32,7 @@ import type { BoothSessionToken, Donation, Method, Representative } from '../../
 
 const QUICK = [20, 50, 100, 200, 500, 1000]
 const CATS = ['individual', 'family', 'group', 'church', 'company', 'association'] as const
+const IDLE_MS = 5 * 60 * 1000
 
 type FormState = {
   donor_name: string
@@ -283,7 +284,7 @@ function OperatorSignIn({
       <main className="mx-auto flex max-w-3xl flex-col items-center px-4 py-10">
         {photo && <img src={photo} alt="" className="h-24 w-24 rounded-full object-cover object-top shadow-lg ring-4 ring-white" />}
         <h1 className="mt-5 text-center font-display text-2xl font-bold text-stone-900">{rep ? `Enter PIN for ${rep.full_name}` : 'Who is recording donations?'}</h1>
-        <p className="mt-1.5 text-center text-sm text-stone-500">{rep ? 'Your 4 to 6 digit booth PIN.' : 'Only one representative can record at a time. Every entry is logged under your name.'}</p>
+        <p className="mt-1.5 text-center text-sm text-stone-500">{rep ? 'Your 4 to 6 digit booth PIN.' : 'Any representative can record here, and multiple recorders can work at the same time to keep the queue moving. Every entry is logged under your name.'}</p>
 
         {notice && <Alert tone="warn" className="mt-6 w-full max-w-md">{notice}</Alert>}
         {err && <Alert tone="error" className="mt-6 w-full max-w-md">{err}</Alert>}
@@ -360,6 +361,54 @@ function BoothConsole({
   const [voiding, setVoiding] = useState<Donation | null>(null)
   const [voidReason, setVoidReason] = useState('')
   const nameRef = useRef<HTMLInputElement>(null)
+
+  // idle re-lock: after 5 minutes with no user activity, the PIN screen
+  // appears again. The session itself stays active — entering the PIN
+  // resumes it for the same recorder (no exit, no operator switch).
+  const [locked, setLocked] = useState(() => (session.memorial_id ? getBoothIdleLock(session.memorial_id) : false))
+  const [lockPin, setLockPin] = useState('')
+  const [lockBusy, setLockBusy] = useState(false)
+  const [lockErr, setLockErr] = useState<string | null>(null)
+  const idleTimer = useRef<number | undefined>(undefined)
+  const armIdle = useCallback(() => {
+    window.clearTimeout(idleTimer.current)
+    idleTimer.current = window.setTimeout(() => {
+      setLocked(true)
+      if (session.memorial_id) setBoothIdleLock(session.memorial_id)
+    }, IDLE_MS)
+  }, [session.memorial_id])
+  useEffect(() => {
+    armIdle()
+    const events = ['pointerdown', 'keydown', 'touchstart']
+    const onActivity = () => armIdle()
+    events.forEach((ev) => window.addEventListener(ev, onActivity, { passive: true }))
+    return () => {
+      window.clearTimeout(idleTimer.current)
+      events.forEach((ev) => window.removeEventListener(ev, onActivity))
+    }
+  }, [armIdle])
+
+  async function unlock(pin: string) {
+    if (!pin || lockBusy) return
+    setLockBusy(true)
+    setLockErr(null)
+    const { data, error } = await supabase.rpc('verify_booth_pin', { p_token: session.token, p_pin: pin })
+    setLockBusy(false)
+    if (error) {
+      if (/SESSION_ENDED/.test(error.message)) {
+        onSessionLost(errMsg(error))
+        return
+      }
+      setLockErr(errMsg(error))
+      return
+    }
+    const r = data as { ok: boolean; error?: string }
+    if (!r.ok) return setLockErr(r.error || 'Incorrect PIN.')
+    setLockPin('')
+    if (session.memorial_id) clearBoothIdleLock(session.memorial_id)
+    setLocked(false)
+    armIdle()
+  }
 
   const mine = useMemo(() => donations.filter((d) => d.session_id === session.session_id), [donations, session.session_id])
   const mineTotal = mine.filter((d) => d.status === 'valid').reduce((a, b) => a + b.amount, 0)
@@ -660,6 +709,71 @@ function BoothConsole({
           <Input autoFocus value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="e.g. Wrong amount entered" />
         </Field>
       </Modal>
+
+      {locked && (
+        <IdleLockScreen
+          repName={session.rep_name}
+          role={session.rep_role}
+          pin={lockPin}
+          setPin={setLockPin}
+          busy={lockBusy}
+          err={lockErr}
+          onSubmit={unlock}
+          onExit={onExit}
+        />
+      )}
+
+      <ExitModal open={exitOpen} onClose={() => setExitOpen(false)} onExit={onExit} />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+function IdleLockScreen({
+  repName,
+  role,
+  pin,
+  setPin,
+  busy,
+  err,
+  onSubmit,
+  onExit,
+}: {
+  repName: string
+  role: 'recorder' | 'supervisor'
+  pin: string
+  setPin: (v: string) => void
+  busy: boolean
+  err: string | null
+  onSubmit: (pin: string) => void
+  onExit: (pw: string) => Promise<boolean>
+}) {
+  const [exitOpen, setExitOpen] = useState(false)
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-stone-100/95 backdrop-blur-sm">
+      <header className="flex h-16 items-center justify-between border-b border-stone-200 bg-white px-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <LogoMark size={30} />
+          <div>
+            <p className="text-[11px] font-semibold tracking-wider text-stone-500 uppercase">Donation booth</p>
+            <p className="font-serif text-[15px] leading-tight text-maroon-900">Portal inactive</p>
+          </div>
+        </div>
+        <Button variant="ghost" size="sm" icon={<Lock className="h-4 w-4" />} onClick={() => setExitOpen(true)}>Exit booth</Button>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-sm flex-col items-center px-4 py-10">
+        <div className="tt-card w-full p-6 text-center">
+          <Lock className="mx-auto h-10 w-10 text-maroon-700" />
+          <h2 className="mt-4 font-display text-xl font-bold text-stone-900">Enter your PIN to resume</h2>
+          <p className="mt-1.5 text-sm text-stone-500">The booth has been inactive for over 5 minutes. Your session is still active — enter your PIN to keep recording as {repName}.</p>
+        </div>
+        {err && <Alert tone="error" className="mt-4 w-full">{err}</Alert>}
+        <div className="mt-4 w-full">
+          <PinPad value={pin} onChange={setPin} onSubmit={() => onSubmit(pin)} disabled={busy} />
+        </div>
+        <p className="mt-4 text-xs text-stone-400">Recording as {repName} · {role === 'supervisor' ? 'Supervisor' : 'Recorder'}</p>
+      </main>
 
       <ExitModal open={exitOpen} onClose={() => setExitOpen(false)} onExit={onExit} />
     </div>

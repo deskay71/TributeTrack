@@ -30,6 +30,24 @@ export function clearBoothLock() {
   localStorage.removeItem(lockKey)
 }
 
+/** Idle lock: set when the booth portal is inactive for over 5 minutes. The
+ *  session itself stays live — the PIN screen just asks the recorder to
+ *  confirm before recording continues. Cleared once the PIN is entered. */
+const idleKey = (memorialId: string) => `tt-booth-idle-lock-${memorialId}`
+export function getBoothIdleLock(memorialId: string): boolean {
+  try {
+    return localStorage.getItem(idleKey(memorialId)) != null
+  } catch {
+    return false
+  }
+}
+export function setBoothIdleLock(memorialId: string) {
+  localStorage.setItem(idleKey(memorialId), new Date().toISOString())
+}
+export function clearBoothIdleLock(memorialId: string) {
+  localStorage.removeItem(idleKey(memorialId))
+}
+
 export interface PrintPrefs {
   orientation: 'A7-landscape' | 'A7-portrait'
   mono: boolean
