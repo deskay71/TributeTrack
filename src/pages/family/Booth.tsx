@@ -412,6 +412,9 @@ function BoothConsole({
 
   const mine = useMemo(() => donations.filter((d) => d.session_id === session.session_id), [donations, session.session_id])
   const mineTotal = mine.filter((d) => d.status === 'valid').reduce((a, b) => a + b.amount, 0)
+  // supervisors oversee the whole booth: every donation recorded today,
+  // across all recorders' sessions, so any entry can be voided
+  const boothDonations = useMemo(() => donations.filter((d) => d.created_at.slice(0, 10) === todayKey()), [donations])
   const outsideWindow = !burialDays(m).includes(todayKey())
 
   const knownDonors = useMemo(() => {
@@ -653,36 +656,70 @@ function BoothConsole({
               </div>
             </div>
           )}
-          <div className="tt-card">
-            <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-              <h3 className="font-display text-sm font-bold">This session</h3>
-              <span className="text-xs text-stone-500">{mine.length} entries</span>
-            </div>
-            {mine.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-stone-500">Donations you record will appear here.</p>
-            ) : (
-              <ul className="max-h-[480px] divide-y divide-stone-100 overflow-y-auto">
-                {mine.map((d) => (
-                  <li key={d.id} className={cx('flex items-center gap-3 px-4 py-3', d.status === 'void' && 'opacity-50')}>
-                    <div className="min-w-0 flex-1">
-                      <p className={cx('truncate text-sm font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</p>
-                      <p className="flex items-center gap-1.5 text-xs text-stone-500">No. {receiptNo(d.receipt_no)} &middot; {fmtTime(d.created_at)} &middot; <MethodBadge method={d.method} /></p>
-                      <p className="truncate text-xs text-stone-400">To: {recipientLabel(d)}</p>
-                    </div>
-                    <div className="min-w-0 text-right">
-                      <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
-                      <div className="mt-1 flex justify-end gap-1">
-                        <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
-                        {session.rep_role === 'supervisor' && d.status === 'valid' && (
-                          <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" aria-label="Void"><Ban className="h-4 w-4" /></button>
-                        )}
+          {session.rep_role === 'supervisor' ? (
+            <div className="tt-card">
+              <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
+                <h3 className="font-display text-sm font-bold">Booth donations</h3>
+                <span className="text-xs text-stone-500">{boothDonations.length} entries today</span>
+              </div>
+              {boothDonations.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-stone-500">No donations recorded at the booth today yet.</p>
+              ) : (
+                <ul className="max-h-[480px] divide-y divide-stone-100 overflow-y-auto">
+                  {boothDonations.map((d) => (
+                    <li key={d.id} className={cx('flex items-center gap-3 px-4 py-3', d.status === 'void' && 'opacity-50')}>
+                      <div className="min-w-0 flex-1">
+                        <p className={cx('truncate text-sm font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</p>
+                        <p className="flex items-center gap-1.5 text-xs text-stone-500">No. {receiptNo(d.receipt_no)} &middot; {fmtTime(d.created_at)} &middot; <MethodBadge method={d.method} /></p>
+                        <p className="truncate text-xs text-stone-400">To: {recipientLabel(d)}</p>
+                        <p className="truncate text-xs text-stone-400">Recorded by {d.rep_name || 'booth'}</p>
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <div className="min-w-0 text-right">
+                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
+                        <div className="mt-1 flex justify-end gap-1">
+                          <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
+                          {d.status === 'valid' && (
+                            <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" aria-label="Void"><Ban className="h-4 w-4" /></button>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : (
+            <div className="tt-card">
+              <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
+                <h3 className="font-display text-sm font-bold">This session</h3>
+                <span className="text-xs text-stone-500">{mine.length} entries</span>
+              </div>
+              {mine.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-stone-500">Donations you record will appear here.</p>
+              ) : (
+                <ul className="max-h-[480px] divide-y divide-stone-100 overflow-y-auto">
+                  {mine.map((d) => (
+                    <li key={d.id} className={cx('flex items-center gap-3 px-4 py-3', d.status === 'void' && 'opacity-50')}>
+                      <div className="min-w-0 flex-1">
+                        <p className={cx('truncate text-sm font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</p>
+                        <p className="flex items-center gap-1.5 text-xs text-stone-500">No. {receiptNo(d.receipt_no)} &middot; {fmtTime(d.created_at)} &middot; <MethodBadge method={d.method} /></p>
+                        <p className="truncate text-xs text-stone-400">To: {recipientLabel(d)}</p>
+                      </div>
+                      <div className="min-w-0 text-right">
+                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
+                        <div className="mt-1 flex justify-end gap-1">
+                          <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
+                          {session.rep_role === 'supervisor' && d.status === 'valid' && (
+                            <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" aria-label="Void"><Ban className="h-4 w-4" /></button>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           <Link to="#" onClick={(e) => { e.preventDefault(); setExitOpen(true) }} className="block text-center text-xs text-stone-400 hover:text-stone-600">Exit booth mode (family head password required)</Link>
         </aside>
       </div>
