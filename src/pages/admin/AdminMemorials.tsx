@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Check, ChevronRight, Search, X } from 'lucide-react'
 import { Alert, Button, Card, Empty, Input, LiveDot, PageLoader, Segmented, StatusBadge, useToast } from '../../components/ui'
-import { burialRange, fmtDate, money } from '../../lib/format'
+import { FittedMoney } from '../../components/FittedMoney'
+import {burialRange, fmtDate} from '../../lib/format'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { loadAdminMemorials, loadStats, type AdminMemorial, type PlatformStats } from './adminData'
 
@@ -101,7 +102,7 @@ export default function AdminMemorials() {
                       <td><p className="font-medium">@{r.owner?.username}</p><p className="text-xs text-stone-500">{[r.family_contact_name || r.owner?.display_name, r.family_contact_phone || r.owner?.phone].filter(Boolean).join(' \u00B7 ')}</p></td>
                       <td className="whitespace-nowrap text-stone-600">{burialRange(r)}</td>
                       <td><StatusBadge status={r.status} /></td>
-                      <td className="text-right whitespace-nowrap"><p className="font-semibold tabular-nums">{money(Number(p?.total || 0))}</p><p className="text-xs text-stone-500">{p?.count || 0} donations</p></td>
+                      <td className="text-right whitespace-nowrap"><p className="font-semibold"><FittedMoney value={Number(p?.total || 0)} maxPx={16} /></p><p className="text-xs text-stone-500">{p?.count || 0} donations</p></td>
                       <td className="whitespace-nowrap text-stone-500">{fmtDate(r.created_at)}</td>
                       <td>
                         <div className="flex justify-end gap-1.5">

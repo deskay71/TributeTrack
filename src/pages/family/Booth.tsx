@@ -21,6 +21,7 @@ import { PinPad } from '../../components/PinPad'
 import { PasswordInput } from '../../components/PasswordInput'
 import { ReceiptPreview } from '../../components/Receipt'
 import { Alert, Button, Field, Input, MethodBadge, Modal, PageLoader, Segmented, Select, cx, useToast } from '../../components/ui'
+import { FittedMoney } from '../../components/FittedMoney'
 import { useAuth } from '../../lib/auth'
 import { clearBoothLock, clearBoothSession, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothLock, type PrintPrefs } from '../../lib/booth'
 import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
@@ -468,7 +469,7 @@ function BoothConsole({
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             <div className="mr-2 hidden text-right md:block">
               <p className="text-[10px] font-semibold tracking-wider text-white/50 uppercase">My session</p>
-              <p className="text-sm font-bold tabular-nums">{mine.filter((d) => d.status === 'valid').length} &middot; {money(mineTotal, m.currency)}</p>
+              <p className="text-sm font-bold">{mine.filter((d) => d.status === 'valid').length} &middot; <FittedMoney value={mineTotal} currency={m.currency} maxPx={14} /></p>
             </div>
             <button onClick={() => setPrefsOpen(true)} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label="Printer settings"><Settings2 className="h-5 w-5" /></button>
             <button onClick={() => data.reload()} className="hidden cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10 sm:block" aria-label="Refresh"><RefreshCw className="h-5 w-5" /></button>
@@ -620,8 +621,8 @@ function BoothConsole({
                       <p className="flex items-center gap-1.5 text-xs text-stone-500">No. {receiptNo(d.receipt_no)} &middot; {fmtTime(d.created_at)} &middot; <MethodBadge method={d.method} /></p>
                       <p className="truncate text-xs text-stone-400">To: {recipientLabel(d)}</p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-bold tabular-nums">{money(d.amount, m.currency)}</p>
+                    <div className="min-w-0 text-right">
+                      <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
                       <div className="mt-1 flex justify-end gap-1">
                         <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
                         {session.rep_role === 'supervisor' && d.status === 'valid' && (

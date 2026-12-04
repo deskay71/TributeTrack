@@ -156,9 +156,9 @@ export default function LiveDisplay() {
               <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Total contributions received</p>
               <p ref={totalRef} className="mt-3 font-display leading-none font-extrabold tracking-tight tabular-nums whitespace-nowrap" style={{ fontSize: totalSize }}>{totalText}</p>
               <div className="mt-6 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-3 sm:gap-6 sm:pt-6">
-                <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Today</p><p className="font-display text-xl font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-2xl lg:text-3xl">{money(t.today, c)}</p></div>
+                <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Today</p><p className="font-display font-bold sm:mt-1 sm:text-2xl lg:text-3xl"><FittedMoney value={t.today} currency={c} maxPx={28} className="text-xl" /></p></div>
                 <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Donations</p><p className="font-display text-xl font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-2xl lg:text-3xl">{t.count}</p></div>
-                <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Disbursed</p><p className="font-display text-xl font-bold whitespace-nowrap tabular-nums sm:mt-1 sm:text-2xl lg:text-3xl">{money(board.disbursed, c)}</p></div>
+                <div className="flex items-baseline justify-between gap-4 sm:block"><p className="text-xs tracking-wider text-white/50 uppercase">Disbursed</p><p className="font-display font-bold sm:mt-1 sm:text-2xl lg:text-3xl"><FittedMoney value={board.disbursed} currency={c} maxPx={28} className="text-xl" /></p></div>
               </div>
               <div className="mt-8">
                 <div className="flex h-3 overflow-hidden rounded-full bg-white/10">
@@ -166,7 +166,7 @@ export default function LiveDisplay() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
                   {methods.map((x) => (
-                    <span key={x.k} className="flex items-center gap-2 text-sm text-white/75"><span className={`h-2.5 w-2.5 rounded-full ${x.color}`} />{x.label} <b className="text-white tabular-nums">{money(x.v, c)}</b></span>
+                    <span key={x.k} className="flex items-center gap-2 text-sm text-white/75"><span className={`h-2.5 w-2.5 rounded-full ${x.color}`} />{x.label} <b className="text-white"><FittedMoney value={x.v} currency={c} maxPx={16} /></b></span>
                   ))}
                 </div>
               </div>
@@ -201,8 +201,8 @@ export default function LiveDisplay() {
                       <p className="truncate text-base font-semibold sm:text-lg">{r.donor_name}</p>
                       <p className="truncate text-sm text-white/50">{[r.affiliation, `To ${r.recipient}`, METHOD_SHORT[r.method]].filter(Boolean).join(' \u00B7 ')}</p>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="font-display text-base font-bold whitespace-nowrap text-gold-300 tabular-nums sm:text-xl">{money(r.amount, c)}</p>
+                    <div className="min-w-0 shrink-0 text-right">
+                      <p className="font-display text-base font-bold text-gold-300 sm:text-xl"><FittedMoney value={r.amount} currency={c} maxPx={20} className="text-base" /></p>
                       <p className="text-xs text-white/40">{fmtTime(r.created_at)}</p>
                     </div>
                   </li>

@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Ban, Check, FileSpreadsheet, LockKeyhole, Megaphone, MonitorPlay, Power, RotateCcw, X } from 'lucide-react'
 import { Alert, Button, Card, Field, LiveDot, MethodBadge, Modal, PageLoader, Stat, StatusBadge, Textarea, cx, useToast } from '../../components/ui'
 import { ReceiptPreview } from '../../components/Receipt'
+import { FittedMoney } from '../../components/FittedMoney'
 import { ActivityList } from '../../components/ActivityList'
 import { useMemorialData, summarize } from '../../lib/useMemorial'
-import { burialRange, fmtDate, fmtDateTime, fmtTime, money, receiptNo, recipientLabel } from '../../lib/format'
+import { burialRange, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { exportFullReport } from '../../lib/excel'
 import type { Profile } from '../../lib/types'
@@ -75,9 +76,9 @@ export default function AdminMemorialDetail() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat accent label="Collected" value={money(s.total, m.currency)} sub={`${s.count} donations`} />
-        <Stat label="Disbursed" value={money(s.disbursed, m.currency)} />
-        <Stat label="Balance" value={money(s.balance, m.currency)} />
+        <Stat accent label="Collected" value={<FittedMoney value={s.total} currency={m.currency} maxPx={26} />} sub={`${s.count} donations`} />
+        <Stat label="Disbursed" value={<FittedMoney value={s.disbursed} currency={m.currency} maxPx={26} />} />
+        <Stat label="Balance" value={<FittedMoney value={s.balance} currency={m.currency} maxPx={26} />} />
         <Stat label="Voided entries" value={s.voidCount} sub={`${representatives.length} representatives`} />
       </div>
 
@@ -142,7 +143,7 @@ export default function AdminMemorialDetail() {
                     <td className={cx('tt-primary font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</td>
                     <td className="text-stone-600">{recipientLabel(d)}</td>
                     <td><MethodBadge method={d.method} /></td>
-                    <td className="text-right font-semibold tabular-nums">{money(d.amount, m.currency)}</td>
+                    <td className="text-right font-semibold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></td>
                     <td className="whitespace-nowrap text-stone-500">{fmtDate(d.created_at, { day: 'numeric', month: 'short' })} {fmtTime(d.created_at)}</td>
                     <td className="text-stone-500">{d.rep_name}</td>
                   </tr>
