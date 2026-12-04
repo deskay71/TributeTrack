@@ -3,7 +3,8 @@ import { Ban, Download, Eye, Printer, ReceiptText, Search } from 'lucide-react'
 import { useMemorialCtx } from './MemorialLayout'
 import { Badge, Button, Card, Empty, Field, Input, MethodBadge, Modal, Select, cx, useToast } from '../../components/ui'
 import { ReceiptPreview } from '../../components/Receipt'
-import { CATEGORY_LABEL, METHOD_LABEL, burialDays, dayKey, fmtDate, fmtDateTime, fmtTime, money, receiptNo, recipientLabel } from '../../lib/format'
+import { FittedMoney } from '../../components/FittedMoney'
+import { CATEGORY_LABEL, METHOD_LABEL, burialDays, dayKey, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
 import { errMsg, supabase } from '../../lib/supabase'
 import { exportDonationsXlsx } from '../../lib/excel'
@@ -99,7 +100,7 @@ export default function Donations() {
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-stone-600">
           <span><b className="text-stone-900">{filtered.length}</b> records</span>
-          <span>Valid total <b className="text-stone-900 tabular-nums">{money(total, m.currency)}</b></span>
+          <span>Valid total <b className="text-stone-900"><FittedMoney value={total} currency={m.currency} maxPx={18} /></b></span>
         </div>
       </Card>
 
@@ -137,7 +138,7 @@ export default function Donations() {
                       <MethodBadge method={d.method} />
                       {d.transaction_id && <p className="mt-0.5 font-mono text-[11px] text-stone-400">{d.transaction_id}</p>}
                     </td>
-                    <td className="text-right font-semibold whitespace-nowrap tabular-nums">{money(d.amount, m.currency)}</td>
+                    <td className="text-right font-semibold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></td>
                     <td className="whitespace-nowrap text-stone-500">{fmtDate(d.created_at, { day: 'numeric', month: 'short' })} {fmtTime(d.created_at)}</td>
                     <td className="whitespace-nowrap text-stone-500">{d.rep_name || '-'}</td>
                     <td>
@@ -177,7 +178,7 @@ export default function Donations() {
                 ['Donor type', CATEGORY_LABEL[view.donor_category]],
                 ['Group / source', view.affiliation],
                 ['To', recipientLabel(view)],
-                ['Amount', money(view.amount, m.currency)],
+                ['Amount', <FittedMoney key="amt" value={view.amount} currency={m.currency} maxPx={18} />],
                 ['Method', METHOD_LABEL[view.method] + (view.provider ? ` (${view.provider})` : '')],
                 ['Sent from', view.account_number],
                 ['Transaction ID', view.transaction_id],
@@ -197,7 +198,7 @@ export default function Donations() {
         )}
       </Modal>
 
-      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle={voiding ? `${voiding.donor_name}, ${money(voiding.amount, m.currency)}` : ''} footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!reason.trim()} onClick={doVoid}>Void donation</Button></>}>
+      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle={voiding ? <>{voiding.donor_name}, <FittedMoney value={voiding.amount} currency={m.currency} maxPx={14} /></> : ''} footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!reason.trim()} onClick={doVoid}>Void donation</Button></>}>
         <Field label="Reason for voiding" required hint="The donation stays in the records, excluded from totals.">
           <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Duplicate entry" />
         </Field>
