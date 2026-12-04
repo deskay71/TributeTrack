@@ -52,8 +52,12 @@
   .tt-label {
     @apply mb-1.5 block text-[13px] font-semibold tracking-wide text-stone-700;
   }
+  /* Grid and flex columns may shrink below their content width (prevents
+     wide tables, receipts or long words from pushing the page sideways). */
+  .grid > * { min-width: 0; }
+
   .tt-card {
-    @apply rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-12px_rgba(28,25,23,0.08)];
+    @apply min-w-0 rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-12px_rgba(28,25,23,0.08)];
   }
   .tt-table th {
     @apply whitespace-nowrap border-b border-stone-200 bg-stone-50/80 px-4 py-2.5 text-left text-[11px] font-semibold tracking-wider text-stone-500 uppercase;
@@ -64,6 +68,45 @@
   .tt-table tr:last-child td {
     @apply border-b-0;
   }
+  /* Keep the outer cells away from the card edge and tighten inner cells on phones. */
+  .tt-table th, .tt-table td { @apply max-sm:px-2.5; }
+  .tt-table th:first-child, .tt-table td:first-child { @apply max-sm:pl-4; }
+  .tt-table th:last-child, .tt-table td:last-child { @apply max-sm:pr-4; }
+  /* Phones: each table row becomes a stacked card. The cell marked
+     .tt-primary (or the first cell) is shown as the card heading; the other
+     cells are shown as "LABEL  value" lines. Labels come from useTableLabels. */
+  @media screen and (max-width: 639.98px) {
+    .tt-table, .tt-table tbody { display: block; width: 100%; }
+    .tt-table thead { display: none; }
+    .tt-table tr { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.9rem 1rem; border-bottom: 1px solid var(--color-stone-100); }
+    .tt-table tr:last-child { border-bottom: 0; }
+    .tt-table td {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 1rem; row-gap: 0.1rem;
+      padding: 0 !important; border: 0 !important; text-align: right !important;
+      white-space: normal !important; max-width: none !important; overflow: visible !important; min-width: 0; font-size: 0.875rem;
+    }
+    .tt-table td > * { grid-column: 2; justify-self: end; min-width: 0; }
+    .tt-table td::before {
+      content: attr(data-label); grid-column: 1; grid-row: 1 / span 3; text-align: left;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-stone-500);
+    }
+    .tt-table td[data-label='']::before { display: none; }
+    .tt-table td.tt-primary,
+    .tt-table tr:not(:has(> .tt-primary)) > td:first-child {
+      display: block; order: -1; text-align: left !important; font-size: 0.95rem; padding-bottom: 0.2rem !important;
+    }
+    .tt-table td.tt-primary > *,
+    .tt-table tr:not(:has(> .tt-primary)) > td:first-child > * { grid-column: auto; justify-self: start; text-align: left; }
+    /* Action buttons: full-width row, no label, wraps when needed. */
+    .tt-table td[data-label='Actions'], .tt-table td[data-label=''] { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding-top: 0.35rem !important; }
+    .tt-table td[data-label='Actions']::before { display: none; }
+    .tt-table td[data-label='Actions'] > *, .tt-table td[data-label=''] > * { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+    .tt-table td.tt-primary::before,
+    .tt-table tr:not(:has(> .tt-primary)) > td:first-child::before { display: none; }
+  }
+
+  /* Any card that contains a table scrolls the table, never the page. */
+  .tt-card > div:has(> .tt-table) { @apply overflow-x-auto; }
 }
 
 /* ---------- Preloader / logo animation ---------- */

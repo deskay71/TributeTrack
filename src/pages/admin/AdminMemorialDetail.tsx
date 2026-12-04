@@ -140,7 +140,7 @@ export default function AdminMemorialDetail() {
                 {donations.slice(0, 100).map((d) => (
                   <tr key={d.id} className={cx(freshIds.has(d.id) && 'tt-new-row', d.status === 'void' && 'opacity-50')}>
                     <td className="font-mono text-xs">{receiptNo(d.receipt_no)}</td>
-                    <td className={cx('font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</td>
+                    <td className={cx('tt-primary font-semibold', d.status === 'void' && 'line-through')}>{d.donor_name}</td>
                     <td className="text-stone-600">{recipientLabel(d)}</td>
                     <td><MethodBadge method={d.method} /></td>
                     <td className="text-right font-semibold tabular-nums">{money(d.amount, m.currency)}</td>

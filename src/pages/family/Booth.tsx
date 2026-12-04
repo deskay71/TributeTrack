@@ -454,9 +454,9 @@ function BoothConsole({
     <div className="min-h-screen bg-stone-100">
       {/* top bar */}
       <header className="sticky top-0 z-30 bg-maroon-950 text-white shadow-lg">
-        <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <LogoMark size={30} tone="light" />
+        <div className="flex h-16 items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <span className="hidden shrink-0 min-[400px]:block"><LogoMark size={30} tone="light" /></span>
             <div className="min-w-0">
               <p className="truncate font-serif text-[15px] leading-tight text-gold-300">{m.deceased_name}</p>
               <p className="flex items-center gap-1.5 truncate text-xs text-white/70">
@@ -465,23 +465,23 @@ function BoothConsole({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             <div className="mr-2 hidden text-right md:block">
               <p className="text-[10px] font-semibold tracking-wider text-white/50 uppercase">My session</p>
               <p className="text-sm font-bold tabular-nums">{mine.filter((d) => d.status === 'valid').length} &middot; {money(mineTotal, m.currency)}</p>
             </div>
-            <button onClick={() => setPrefsOpen(true)} className="cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10" aria-label="Printer settings"><Settings2 className="h-5 w-5" /></button>
-            <button onClick={() => data.reload()} className="cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10" aria-label="Refresh"><RefreshCw className="h-5 w-5" /></button>
+            <button onClick={() => setPrefsOpen(true)} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label="Printer settings"><Settings2 className="h-5 w-5" /></button>
+            <button onClick={() => data.reload()} className="hidden cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10 sm:block" aria-label="Refresh"><RefreshCw className="h-5 w-5" /></button>
             <Button size="sm" variant="gold" onClick={onSignOut} icon={<LogOut className="h-4 w-4" />}>
               <span className="hidden sm:inline">Switch operator</span>
               <span className="sm:hidden">Sign out</span>
             </Button>
-            <button onClick={() => setExitOpen(true)} className="cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10" aria-label="Exit booth"><Lock className="h-5 w-5" /></button>
+            <button onClick={() => setExitOpen(true)} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label="Exit booth"><Lock className="h-5 w-5" /></button>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-3 py-5 sm:px-6 lg:grid-cols-[1fr_380px]">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[1fr_380px]">
         <form onSubmit={(e) => submit(e, true)} className="space-y-4">
           {outsideWindow && (
             <Alert tone="info">Today is outside the scheduled burial dates. Donations will still be recorded with today&apos;s date.</Alert>

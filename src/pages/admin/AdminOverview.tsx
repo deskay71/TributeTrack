@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Activity, CheckCircle2, Clock3, HandCoins, RefreshCw, ScrollText, UsersRound, Wallet } from 'lucide-react'
 import { Alert, Badge, Button, Card, Empty, LiveDot, PageLoader, Stat, StatusBadge } from '../../components/ui'
-import { burialRange, compactMoney, fmtDate, fmtTime, money, relTime } from '../../lib/format'
+import { axisMoney, burialRange, fmtDate, fmtTime, money, relTime } from '../../lib/format'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { loadAdminMemorials, loadStats, type AdminMemorial, type PlatformStats } from './adminData'
 
@@ -98,7 +98,7 @@ export default function AdminOverview() {
               <BarChart data={daily} margin={{ left: 4, right: 8, top: 10 }}>
                 <CartesianGrid stroke="#f0ece6" vertical={false} />
                 <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} minTickGap={16} />
-                <YAxis tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} width={64} tickFormatter={(v) => compactMoney(v)} />
+                <YAxis tick={{ fontSize: 11, fill: '#78716c' }} tickLine={false} axisLine={false} width={44} tickFormatter={(v) => axisMoney(v)} />
                 <Tooltip formatter={(v) => [money(Number(v)), 'Collected']} contentStyle={{ borderRadius: 10, border: '1px solid #e7e5e4', fontSize: 12 }} cursor={{ fill: 'rgba(143,29,38,0.06)' }} />
                 <Bar dataKey="total" fill="#75141c" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -141,10 +141,10 @@ export default function AdminOverview() {
                 const p = stats.per_memorial.find((x) => x.memorial_id === s.memorial_id)
                 return (
                   <li key={s.memorial_id}>
-                    <Link to={`/admin/memorials/${s.memorial_id}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-stone-50">
+                    <Link to={`/admin/memorials/${s.memorial_id}`} className="flex items-center gap-3 px-4 py-3.5 sm:gap-4 sm:px-5 hover:bg-stone-50">
                       <LiveDot />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-stone-900">{s.deceased_name}</p>
+                        <p className="line-clamp-2 font-semibold text-stone-900">{s.deceased_name}</p>
                         <p className="text-xs text-stone-500">{s.rep_name} &middot; since {fmtTime(s.started_at)} &middot; last seen {relTime(s.last_seen_at)}</p>
                       </div>
                       <span className="font-semibold tabular-nums">{money(Number(p?.total || 0))}</span>
@@ -163,10 +163,10 @@ export default function AdminOverview() {
             <ul className="divide-y divide-stone-100">
               {pending.slice(0, 6).map((m) => (
                 <li key={m.id}>
-                  <Link to={`/admin/memorials/${m.id}`} className="flex items-center gap-4 px-5 py-3 hover:bg-stone-50">
+                  <Link to={`/admin/memorials/${m.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-stone-50 sm:gap-4 sm:px-5">
                     <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-stone-100">{m.photo_path && <img src={photoUrl(m.photo_path)!} alt="" className="h-full w-full object-cover object-top" />}</div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-stone-900">{m.deceased_name}</p>
+                      <p className="line-clamp-2 font-semibold text-stone-900">{m.deceased_name}</p>
                       <p className="text-xs text-stone-500">@{m.owner?.username} &middot; burial {burialRange(m)}</p>
                     </div>
                     <Badge tone="amber">Review</Badge>

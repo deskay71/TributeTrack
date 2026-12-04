@@ -396,11 +396,29 @@ export function Receipt({ memorial, donation, mono = false }: { memorial: Receip
   )
 }
 
-/** Scales the true-size receipt to fit its container for on-screen preview. */
+/**
+ * Scales the true-size receipt for on-screen preview. `width` is the preferred
+ * (maximum) width; the preview shrinks to fit narrower containers such as phones.
+ */
 export function ReceiptPreview({ width, ...props }: { width: number } & Parameters<typeof Receipt>[0]) {
-  const scale = width / (RECEIPT_W_MM * MM_TO_PX)
+  const ref = useRef<HTMLDivElement>(null)
+  const [w, setW] = useState(width)
+  useLayoutEffect(() => {
+    const parent = ref.current?.parentElement
+    if (!parent) return
+    const update = () => {
+      const cs = getComputedStyle(parent)
+      const avail = parent.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0')
+      setW(Math.max(180, Math.min(width, avail > 0 ? avail : width)))
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(parent)
+    return () => ro.disconnect()
+  }, [width])
+  const scale = w / (RECEIPT_W_MM * MM_TO_PX)
   return (
-    <div style={{ width, height: RECEIPT_H_MM * MM_TO_PX * scale }} className="overflow-hidden rounded-lg shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
+    <div ref={ref} style={{ width: w, maxWidth: '100%', height: RECEIPT_H_MM * MM_TO_PX * scale }} className="overflow-hidden rounded-lg shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)] ring-1 ring-black/5">
       <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left', width: `${RECEIPT_W_MM}mm` }}>
         <Receipt {...props} />
       </div>

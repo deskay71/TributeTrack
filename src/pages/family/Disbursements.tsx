@@ -90,7 +90,7 @@ export default function Disbursements() {
                   {disbursements.map((d) => (
                     <tr key={d.id}>
                       <td className="whitespace-nowrap text-stone-500">{fmtDate(d.spent_on, { day: 'numeric', month: 'short' })}</td>
-                      <td><p className="font-semibold text-stone-900">{d.description}</p>{d.reference && <p className="text-xs text-stone-500">Ref: {d.reference}</p>}</td>
+                      <td className="tt-primary"><p className="font-semibold text-stone-900">{d.description}</p>{d.reference && <p className="text-xs text-stone-500">Ref: {d.reference}</p>}</td>
                       <td className="text-stone-600">{DISBURSEMENT_LABEL[d.category] || d.category}</td>
                       <td className="text-stone-600">{d.payee || '-'}</td>
                       <td><MethodBadge method={d.method} /></td>

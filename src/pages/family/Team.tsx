@@ -59,23 +59,25 @@ export default function Team() {
             {representatives.map((r) => {
               const mine = donations.filter((d) => d.representative_id === r.id && d.status === 'valid')
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                <li key={r.id} className="flex items-start gap-3 px-4 py-4 sm:items-center sm:gap-4 sm:px-5">
                   <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full font-display text-sm font-bold ${r.active ? 'bg-maroon-800 text-gold-300' : 'bg-stone-200 text-stone-500'}`}>
                     {r.full_name.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase()}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold text-stone-900">
-                      {r.full_name}
-                      {r.role === 'supervisor' ? <Badge tone="gold"><ShieldCheck className="h-3 w-3" />Supervisor</Badge> : <Badge><UserRound className="h-3 w-3" />Recorder</Badge>}
-                      {!r.active && <Badge tone="red">Disabled</Badge>}
-                    </p>
-                    <p className="text-[13px] text-stone-500">{[r.relationship, r.phone].filter(Boolean).join(' \u00B7 ') || 'No details'}</p>
+                  <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                    <div className="min-w-0 sm:flex-1">
+                      <p className="font-semibold break-words text-stone-900">{r.full_name}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        {r.role === 'supervisor' ? <Badge tone="gold"><ShieldCheck className="h-3 w-3" />Supervisor</Badge> : <Badge><UserRound className="h-3 w-3" />Recorder</Badge>}
+                        {!r.active && <Badge tone="red">Disabled</Badge>}
+                      </div>
+                      <p className="mt-1 text-[13px] break-words text-stone-500">{[r.relationship, r.phone].filter(Boolean).join(' \u00B7 ') || 'No details'}</p>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap gap-x-2 text-[13px] sm:mt-0 sm:block sm:text-right">
+                      <p className="font-semibold whitespace-nowrap text-stone-900 tabular-nums">{money(mine.reduce((a, b) => a + b.amount, 0), m.currency)}</p>
+                      <p className="text-stone-500">{mine.length} recorded</p>
+                    </div>
                   </div>
-                  <div className="text-right text-[13px]">
-                    <p className="font-semibold text-stone-900 tabular-nums">{money(mine.reduce((a, b) => a + b.amount, 0), m.currency)}</p>
-                    <p className="text-stone-500">{mine.length} recorded</p>
-                  </div>
-                  <Button size="sm" variant="secondary" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setRepModal(r)}>Edit</Button>
+                  <Button size="sm" variant="secondary" className="shrink-0" icon={<Pencil className="h-3.5 w-3.5" />} onClick={() => setRepModal(r)}>Edit</Button>
                 </li>
               )
             })}
