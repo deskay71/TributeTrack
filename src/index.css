@@ -1,0 +1,120 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+
+  --color-maroon-50: #fbf3f3;
+  --color-maroon-100: #f6e1e2;
+  --color-maroon-200: #ecc0c2;
+  --color-maroon-300: #dc9296;
+  --color-maroon-400: #c45a60;
+  --color-maroon-500: #a8303a;
+  --color-maroon-600: #8f1d26;
+  --color-maroon-700: #75141c;
+  --color-maroon-800: #5c0f14;
+  --color-maroon-900: #3d0a0d;
+  --color-maroon-950: #230507;
+
+  --color-gold-300: #e6cf94;
+  --color-gold-400: #d6b467;
+  --color-gold-500: #c9a24a;
+  --color-gold-600: #a8832f;
+  --color-gold-700: #7f6322;
+
+  --color-ivory: #faf7f2;
+  --color-parchment: #f3ede3;
+  --color-ink: #1c1917;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-maroon-200 text-maroon-950;
+  }
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+@layer components {
+  .tt-input {
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-maroon-600 focus:ring-4 focus:ring-maroon-600/10 disabled:bg-stone-100 disabled:text-stone-500;
+  }
+  .tt-label {
+    @apply mb-1.5 block text-[13px] font-semibold tracking-wide text-stone-700;
+  }
+  .tt-card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04),0_8px_24px_-12px_rgba(28,25,23,0.08)];
+  }
+  .tt-table th {
+    @apply whitespace-nowrap border-b border-stone-200 bg-stone-50/80 px-4 py-2.5 text-left text-[11px] font-semibold tracking-wider text-stone-500 uppercase;
+  }
+  .tt-table td {
+    @apply border-b border-stone-100 px-4 py-3 align-middle text-sm;
+  }
+  .tt-table tr:last-child td {
+    @apply border-b-0;
+  }
+}
+
+/* ---------- Preloader / logo animation ---------- */
+@keyframes tt-draw {
+  from { stroke-dashoffset: var(--len, 200); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes tt-fade-up {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes tt-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes tt-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes tt-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.96); }
+  50% { opacity: 0.7; transform: scale(1.04); }
+}
+@keyframes tt-pulse-dot {
+  0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(22, 163, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+}
+@keyframes tt-slide-in {
+  from { opacity: 0; transform: translateY(-8px); background-color: rgba(201, 162, 74, 0.25); }
+  to { opacity: 1; transform: translateY(0); background-color: transparent; }
+}
+
+.tt-logo-ring { stroke-dasharray: var(--len); animation: tt-draw 1.1s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.tt-logo-ribbon { stroke-dasharray: var(--len); animation: tt-draw 1.4s 0.35s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.tt-logo-static .tt-logo-ring,
+.tt-logo-static .tt-logo-ribbon { animation: none; stroke-dasharray: none; }
+.tt-logo-glow { animation: tt-glow 2.4s ease-in-out infinite; }
+.tt-fade-up { animation: tt-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tt-fade { animation: tt-fade 0.6s ease both; }
+.tt-progress { transform-origin: left; animation: tt-progress 2s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.tt-live-dot { animation: tt-pulse-dot 1.8s infinite; }
+.tt-new-row { animation: tt-slide-in 1.2s ease both; }
+
+/* ---------- Printing ---------- */
+.tt-print-root { display: none; }
+
+@media print {
+  html, body { background: #fff !important; }
+  body.tt-printing #root { display: none !important; }
+  body.tt-printing .tt-print-root { display: block !important; }
+  body.tt-printing-report #root .tt-no-print { display: none !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
