@@ -143,7 +143,7 @@ export default function BoothBoard() {
                       <span className="truncate text-sm font-semibold">{s.name}</span>
                       <span className="flex min-w-0 max-w-[55%] items-center gap-1.5 text-xs text-white/50">
                         <span className="shrink-0">{s.count} entries</span>
-                        <FittedMoney value={s.total} currency={c} maxPx={16} />
+                        <FittedMoney value={s.total} currency={c} maxPx={16} className="min-w-0" />
                         {s.voids > 0 && <span className="shrink-0">· {s.voids} voided</span>}
                       </span>
                     </li>
