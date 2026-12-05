@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Radio, WifiOff } from 'lucide-react'
 import { LogoMark, Wordmark } from '../../components/Logo'
+import { AmountToggle } from '../../components/AmountToggle'
 import { FittedMoney } from '../../components/FittedMoney'
 import { MethodBadge } from '../../components/ui'
 import { burialRange, fmtTime, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { photoUrl } from '../../lib/supabase'
 import { useMemorialCtx } from './MemorialLayout'
+import { useAmountHidden } from '../../lib/useAmountHidden'
 import type { Donation } from '../../lib/types'
 
 /** Live oversight board for the donation booth: every donation recorded
@@ -17,6 +19,7 @@ export default function BoothBoard() {
   // Calling useMemorialData(id) here would open a second subscription to the
   // same channel and throw "cannot add postgres_changes callbacks ... after subscribe()".
   const { memorial, donations, sessions, live, loading, error } = useMemorialCtx()
+  const { hidden } = useAmountHidden()
   const [clock, setClock] = useState(new Date())
 
   useEffect(() => {
@@ -75,6 +78,7 @@ export default function BoothBoard() {
             <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 font-semibold">
               <Radio className="h-3.5 w-3.5 text-gold-300" /> BOOTH BOARD
             </span>
+            <AmountToggle />
             <span className="font-display text-base font-semibold tabular-nums sm:text-xl">{clock.toLocaleTimeString('en-GB', { timeZone: 'Africa/Accra', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
             <Link to={`/app/m/${m.id}`} className="cursor-pointer rounded-lg p-2 text-white/70 hover:bg-white/10" aria-label="Back to memorial">
               ← Dashboard
@@ -102,7 +106,7 @@ export default function BoothBoard() {
             {/* totals */}
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-6">
               <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Collected today</p>
-              <p className="mt-2 min-w-0 font-display leading-none font-extrabold tracking-tight text-gold-300 sm:mt-3"><FittedMoney value={total} currency={c} maxPx={52} /></p>
+              <p className="mt-2 min-w-0 font-display leading-none font-extrabold tracking-tight text-gold-300 sm:mt-3"><FittedMoney value={total} currency={c} maxPx={52} hidden={hidden} /></p>
               <div className="mt-5 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 sm:gap-4">
                 <div>
                   <p className="text-xs tracking-wider text-white/50 uppercase">Entries</p>
@@ -125,7 +129,7 @@ export default function BoothBoard() {
                 {byMethod.map((hm) => (
                   <div key={hm.key} className="flex items-center justify-between gap-4">
                     <span className="shrink-0 text-sm font-medium text-white/70">{hm.label}</span>
-                    <span className="min-w-0 max-w-[60%] font-display text-lg font-bold text-gold-300"><FittedMoney value={hm.value} currency={c} maxPx={22} /></span>
+                    <span className="min-w-0 max-w-[60%] font-display text-lg font-bold text-gold-300"><FittedMoney value={hm.value} currency={c} maxPx={22} hidden={hidden} /></span>
                   </div>
                 ))}
               </div>
@@ -143,7 +147,7 @@ export default function BoothBoard() {
                       <span className="truncate text-sm font-semibold">{s.name}</span>
                       <span className="flex min-w-0 max-w-[55%] items-center gap-1.5 text-xs text-white/50">
                         <span className="shrink-0">{s.count} entries</span>
-                        <FittedMoney value={s.total} currency={c} maxPx={16} className="min-w-0" />
+                        <FittedMoney value={s.total} currency={c} maxPx={16} minPx={8} className="min-w-0" hidden={hidden} />
                         {s.voids > 0 && <span className="shrink-0">· {s.voids} voided</span>}
                       </span>
                     </li>
@@ -174,7 +178,7 @@ export default function BoothBoard() {
                       <p className="truncate text-xs text-white/40">Recorded by {d.rep_name || 'booth'} · {fmtTime(d.created_at)}{d.status === 'void' ? ` · voided (${d.void_reason || 'reason'})` : ''}</p>
                     </div>
                     <div className="min-w-0 max-w-[45%] text-right">
-                      <p className={`font-display text-base font-bold whitespace-nowrap tabular-nums sm:text-xl ${d.status === 'void' ? 'text-white/50' : 'text-gold-300'}`}><FittedMoney value={d.amount} currency={c} maxPx={22} /></p>
+                      <p className={`font-display text-base font-bold whitespace-nowrap tabular-nums sm:text-xl ${d.status === 'void' ? 'text-white/50' : 'text-gold-300'}`}><FittedMoney value={d.amount} currency={c} maxPx={22} hidden={hidden} /></p>
                     </div>
                   </li>
                 ))}
