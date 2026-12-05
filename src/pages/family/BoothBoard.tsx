@@ -102,7 +102,7 @@ export default function BoothBoard() {
             {/* totals */}
             <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-6">
               <p className="text-xs font-semibold tracking-[0.18em] text-gold-300 uppercase sm:text-sm">Collected today</p>
-              <p className="mt-2 font-display leading-none font-extrabold tracking-tight text-gold-300 sm:mt-3"><FittedMoney value={total} currency={c} maxPx={52} className="text-[clamp(1.9rem,8vw,3.25rem)]" /></p>
+              <p className="mt-2 min-w-0 font-display leading-none font-extrabold tracking-tight text-gold-300 sm:mt-3"><FittedMoney value={total} currency={c} maxPx={52} /></p>
               <div className="mt-5 grid gap-3 border-t border-white/10 pt-5 sm:grid-cols-2 sm:gap-4">
                 <div>
                   <p className="text-xs tracking-wider text-white/50 uppercase">Entries</p>
@@ -124,8 +124,8 @@ export default function BoothBoard() {
               <div className="mt-5 grid gap-3 border-t border-white/10 pt-5">
                 {byMethod.map((hm) => (
                   <div key={hm.key} className="flex items-center justify-between gap-4">
-                    <span className="text-sm font-medium text-white/70">{hm.label}</span>
-                    <span className="font-display text-lg font-bold text-gold-300"><FittedMoney value={hm.value} currency={c} maxPx={22} /></span>
+                    <span className="shrink-0 text-sm font-medium text-white/70">{hm.label}</span>
+                    <span className="min-w-0 max-w-[60%] font-display text-lg font-bold text-gold-300"><FittedMoney value={hm.value} currency={c} maxPx={22} /></span>
                   </div>
                 ))}
               </div>
@@ -141,7 +141,11 @@ export default function BoothBoard() {
                   {recorderStats.map((s) => (
                     <li key={s.name} className="flex items-center justify-between gap-3 py-2.5">
                       <span className="truncate text-sm font-semibold">{s.name}</span>
-                      <span className="shrink-0 text-xs text-white/50">{s.count} entries · <FittedMoney value={s.total} currency={c} maxPx={16} />{s.voids > 0 ? ` · ${s.voids} voided` : ''}</span>
+                      <span className="flex min-w-0 max-w-[55%] items-center gap-1.5 text-xs text-white/50">
+                        <span className="shrink-0">{s.count} entries</span>
+                        <FittedMoney value={s.total} currency={c} maxPx={16} />
+                        {s.voids > 0 && <span className="shrink-0">· {s.voids} voided</span>}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -169,7 +173,7 @@ export default function BoothBoard() {
                       </p>
                       <p className="truncate text-xs text-white/40">Recorded by {d.rep_name || 'booth'} · {fmtTime(d.created_at)}{d.status === 'void' ? ` · voided (${d.void_reason || 'reason'})` : ''}</p>
                     </div>
-                    <div className="shrink-0 text-right">
+                    <div className="min-w-0 max-w-[45%] text-right">
                       <p className={`font-display text-base font-bold whitespace-nowrap tabular-nums sm:text-xl ${d.status === 'void' ? 'text-white/50' : 'text-gold-300'}`}><FittedMoney value={d.amount} currency={c} maxPx={22} /></p>
                     </div>
                   </li>
