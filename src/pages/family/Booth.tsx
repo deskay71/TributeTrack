@@ -23,8 +23,10 @@ import { PinPad } from '../../components/PinPad'
 import { PasswordInput } from '../../components/PasswordInput'
 import { ReceiptPreview } from '../../components/Receipt'
 import { Alert, Button, Field, Input, MethodBadge, Modal, PageLoader, Segmented, Select, cx, useToast } from '../../components/ui'
+import { AmountToggle } from '../../components/AmountToggle'
 import { FittedMoney } from '../../components/FittedMoney'
 import { useAuth } from '../../lib/auth'
+import { useAmountHidden } from '../../lib/useAmountHidden'
 import { clearBoothBreak, clearBoothIdleLock, clearBoothLock, clearBoothSession, getBoothBreak, getBoothIdleLock, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothBreak, setBoothIdleLock, setBoothLock, type PrintPrefs } from '../../lib/booth'
 import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, VOID_REASONS, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
@@ -351,6 +353,7 @@ function BoothConsole({
   onExit: (pw: string) => Promise<boolean>
 }) {
   const { memorial, beneficiaries, donations, sessions } = data
+  const { hidden } = useAmountHidden()
   const m = memorial!
   const toast = useToast()
   const [f, setF] = useState<FormState>(blank)
@@ -626,8 +629,9 @@ function BoothConsole({
           <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
             <div className="mr-2 hidden text-right md:block">
               <p className="text-[10px] font-semibold tracking-wider text-white/50 uppercase">My session</p>
-              <p className="text-sm font-bold">{mine.filter((d) => d.status === 'valid').length} &middot; <FittedMoney value={mineTotal} currency={m.currency} maxPx={14} /></p>
+              <p className="text-sm font-bold">{mine.filter((d) => d.status === 'valid').length} &middot; <FittedMoney value={mineTotal} currency={m.currency} maxPx={14} hidden={hidden} /></p>
             </div>
+            <AmountToggle />
             <button onClick={() => setPrefsOpen(true)} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label="Printer settings"><Settings2 className="h-5 w-5" /></button>
             <button onClick={() => data.reload()} className="hidden cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10 sm:block" aria-label="Refresh"><RefreshCw className="h-5 w-5" /></button>
             <button onClick={() => (breakMode ? resumeBreak(false) : startBreak())} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label={breakMode ? 'Resume recording' : 'Put booth on break'} title={breakMode ? 'Resume recording (PIN required)' : 'Cover break'}>
@@ -745,7 +749,7 @@ function BoothConsole({
 
           <div className="sticky bottom-0 z-20 -mx-3 flex flex-col gap-2 border-t border-stone-200 bg-stone-100/95 px-3 py-3 backdrop-blur sm:mx-0 sm:flex-row sm:rounded-2xl sm:border sm:bg-white sm:p-3 sm:shadow-lg">
             <div className="hidden flex-1 items-center px-2 text-sm text-stone-500 sm:flex">
-              {f.amount && Number(f.amount) > 0 ? <span>Recording <b className="text-stone-900">{money(Number(f.amount), m.currency)}</b>{f.donor_name ? <> from <b className="text-stone-900">{f.donor_name}</b></> : null}</span> : 'Fill in the donor and amount.'}
+              {f.amount && Number(f.amount) > 0 ? <span>Recording <b className="text-stone-900">{hidden ? 'GH₵••••••' : money(Number(f.amount), m.currency)}</b>{f.donor_name ? <> from <b className="text-stone-900">{f.donor_name}</b></> : null}</span> : 'Fill in the donor and amount.'}
             </div>
             <Button type="button" variant="secondary" size="xl" disabled={busy} onClick={(e) => submit(e as unknown as FormEvent, false)}>Record only</Button>
             <Button type="submit" size="xl" loading={busy} icon={<Printer className="h-5 w-5" />}>{prefs.autoPrint ? 'Record and print' : 'Record donation'}</Button>
@@ -777,7 +781,7 @@ function BoothConsole({
                   {recorderStats.map((s) => (
                     <div key={s.name} className="flex min-w-0 items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5">
                       <span className="truncate text-xs font-semibold text-stone-700">{s.name}</span>
-                      <span className="text-xs text-stone-400">{s.count} · <FittedMoney value={s.total} currency={m.currency} maxPx={13} />{s.voids > 0 ? ` · ${s.voids} voided` : ''}</span>
+                      <span className="text-xs text-stone-400">{s.count} · <FittedMoney value={s.total} currency={m.currency} maxPx={13} minPx={8} hidden={hidden} />{s.voids > 0 ? ` · ${s.voids} voided` : ''}</span>
                     </div>
                   ))}
                 </div>
@@ -795,7 +799,7 @@ function BoothConsole({
                         <p className="truncate text-xs text-stone-400">Recorded by {d.rep_name || 'booth'}</p>
                       </div>
                       <div className="min-w-0 text-right">
-                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
+                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} minPx={8} hidden={hidden} /></p>
                         <div className="mt-1 flex justify-end gap-1">
                           <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
                           {d.status === 'valid' && (
@@ -852,7 +856,7 @@ function BoothConsole({
                         <p className="truncate text-xs text-stone-400">To: {recipientLabel(d)}</p>
                       </div>
                       <div className="min-w-0 text-right">
-                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} /></p>
+                        <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} minPx={8} hidden={hidden} /></p>
                         <div className="mt-1 flex justify-end gap-1">
                           <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
                           {session.rep_role === 'supervisor' && d.status === 'valid' && (
@@ -902,7 +906,7 @@ function BoothConsole({
 
       <Modal open={!!duplicate} onClose={() => setDuplicate(null)} size="sm" title="Possible duplicate" subtitle="A very similar donation was just recorded." footer={<><Button variant="secondary" onClick={() => setDuplicate(null)}>Cancel</Button><Button variant="danger" onClick={() => { setDuplicate(null); const r = recipient(); void recordAnyway(r.type, r.name, Number(f.amount), true) }}>Record anyway</Button></>}>
         <Alert tone="warn">
-          <b>{duplicate?.donor_name}</b> · {duplicate ? money(duplicate.amount, m.currency) : ''} via {duplicate?.method === 'cash' ? 'Cash' : duplicate?.method === 'momo' ? 'MoMo' : 'Bank'} was already recorded as receipt <b>{duplicate ? receiptNo(duplicate.receipt_no) : ''}</b>. Record this one anyway?
+          <b>{duplicate?.donor_name}</b> · {duplicate ? (hidden ? 'GH₵••••••' : money(duplicate.amount, m.currency)) : ''} via {duplicate?.method === 'cash' ? 'Cash' : duplicate?.method === 'momo' ? 'MoMo' : 'Bank'} was already recorded as receipt <b>{duplicate ? receiptNo(duplicate.receipt_no) : ''}</b>. Record this one anyway?
         </Alert>
       </Modal>
 
