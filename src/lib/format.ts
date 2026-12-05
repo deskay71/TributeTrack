@@ -98,6 +98,25 @@ export function receiptNo(n: number) {
   return String(n).padStart(4, '0')
 }
 
+/** Standard void reasons used everywhere a donation is voided (booth,
+ *  family donations page). Stored as the label text so reports stay
+ *  readable and can be filtered consistently. */
+export const VOID_REASONS = [
+  { value: 'wrong_amount', label: 'Wrong amount' },
+  { value: 'duplicate', label: 'Duplicate entry' },
+  { value: 'wrong_donor', label: 'Wrong donor' },
+  { value: 'test_entry', label: 'Test entry' },
+  { value: 'wrong_recipient', label: 'Incorrect recipient' },
+  { value: 'other', label: 'Other' },
+]
+
+/** Map a stored void_reason back to its standard label (or the raw text). */
+export function voidReasonLabel(v: string | null | undefined): string {
+  if (!v) return ''
+  const hit = VOID_REASONS.find((r) => r.label.toLowerCase() === v.trim().toLowerCase())
+  return hit ? hit.label : v
+}
+
 export function normalizePhone(p: string) {
   return p.replace(/[^\d+]/g, '')
 }

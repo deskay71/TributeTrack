@@ -22,6 +22,7 @@ const Reports = lazy(() => import('./pages/family/Reports'))
 const Activity = lazy(() => import('./pages/family/Activity'))
 const Settings = lazy(() => import('./pages/family/Settings'))
 const Booth = lazy(() => import('./pages/family/Booth'))
+const BoothBoard = lazy(() => import('./pages/family/BoothBoard'))
 const Account = lazy(() => import('./pages/Account'))
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
 const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'))
@@ -75,6 +76,7 @@ function Shell() {
             <Route path="/booth/:id" element={<RequireAuth role="family"><Booth /></RequireAuth>} />
             <Route path="/app/m/:id" element={<RequireAuth role="family"><BoothLockGuard><MemorialLayout /></BoothLockGuard></RequireAuth>}>
               <Route index element={<Overview />} />
+              <Route path="boothboard" element={<BoothBoard />} />
               <Route path="donations" element={<Donations />} />
               <Route path="disbursements" element={<Disbursements />} />
               <Route path="team" element={<Team />} />

@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Megaphone,
   MonitorPlay,
+  Radio,
   ReceiptText,
   Settings as SettingsIcon,
   Store,
@@ -21,6 +22,7 @@ import { photoUrl } from '../../lib/supabase'
 
 const nav = [
   { to: '', label: 'Live overview', icon: LayoutDashboard, end: true },
+  { to: 'boothboard', label: 'Booth board', icon: Radio },
   { to: 'donations', label: 'Donations', icon: ReceiptText },
   { to: 'disbursements', label: 'Disbursements', icon: HandCoins },
   { to: 'team', label: 'Team and recipients', icon: UsersRound },
