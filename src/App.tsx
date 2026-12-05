@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './lib/auth'
 import { PageLoader, ToastProvider } from './components/ui'
 import { Preloader } from './components/Preloader'
 import { BoothLockGuard } from './components/BoothLockGuard'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { useTableLabels } from './lib/tableLabels'
 
 const Landing = lazy(() => import('./pages/Landing'))
@@ -58,12 +59,15 @@ function Shell() {
     return () => clearTimeout(t)
   }, [ready])
 
+  const loc = useLocation()
+
   return (
     <>
       {!gone && <Preloader leaving={ready} />}
       {!loading && (
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
+        <ErrorBoundary resetKey={loc.pathname}>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -95,6 +99,7 @@ function Shell() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       )}
     </>
   )

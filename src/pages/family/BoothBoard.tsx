@@ -24,7 +24,7 @@ export default function BoothBoard() {
   }, [])
 
   const today = todayKey()
-  const board = useMemo(() => donations.filter((d) => d.created_at.slice(0, 10) === today), [donations, today])
+  const board = useMemo(() => donations.filter((d) => (d.created_at || '').slice(0, 10) === today), [donations, today])
   const heroPhoto = useMemo(() => photoUrl(memorial?.photo_path ?? null), [memorial?.photo_path])
   const valid = board.filter((d) => d.status === 'valid')
   const sum = (arr: { amount: number }[]) => arr.reduce((a, b) => a + Number(b.amount), 0)
