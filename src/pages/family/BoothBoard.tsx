@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Radio, WifiOff } from 'lucide-react'
 import { LogoMark, Wordmark } from '../../components/Logo'
 import { FittedMoney } from '../../components/FittedMoney'
 import { MethodBadge } from '../../components/ui'
 import { burialRange, fmtTime, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { photoUrl } from '../../lib/supabase'
-import { useMemorialData } from '../../lib/useMemorial'
+import { useMemorialCtx } from './MemorialLayout'
 import type { Donation } from '../../lib/types'
 
 /** Live oversight board for the donation booth: every donation recorded
  *  today across all recorders, with method totals, per-recorder stats and
  *  voided entries. Updates live as recorders record. */
 export default function BoothBoard() {
-  const { id } = useParams()
-  const data = useMemorialData(id)
-  const { memorial, donations, sessions, live, loading, error } = data
+  // Consume the layout's shared memorial data (single realtime subscription).
+  // Calling useMemorialData(id) here would open a second subscription to the
+  // same channel and throw "cannot add postgres_changes callbacks ... after subscribe()".
+  const { memorial, donations, sessions, live, loading, error } = useMemorialCtx()
   const [clock, setClock] = useState(new Date())
 
   useEffect(() => {
