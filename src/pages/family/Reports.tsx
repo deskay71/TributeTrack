@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { FileSpreadsheet, LockKeyhole, PhoneCall, Printer, ReceiptText } from 'lucide-react'
 import { useMemorialCtx } from './MemorialLayout'
-import { Alert, Button, Card, Modal, useToast } from '../../components/ui'
+import { Alert, Button, Card, Modal, Select, useToast } from '../../components/ui'
+import { CashUpReport } from '../../components/CashUpReport'
 import { FinalReport } from '../../components/FinalReport'
 import { exportDonationsXlsx, exportFullReport, exportThankYouList, thankYouRows } from '../../lib/excel'
 import { printPages } from '../../lib/print'
 import { errMsg, supabase } from '../../lib/supabase'
-import { money } from '../../lib/format'
+import { burialDays, money } from '../../lib/format'
 
 export default function Reports() {
   const { memorial, donations, disbursements, reload } = useMemorialCtx()
@@ -15,6 +16,12 @@ export default function Reports() {
   const [busy, setBusy] = useState<string | null>(null)
   const [closeOpen, setCloseOpen] = useState(false)
   const [withRegister, setWithRegister] = useState(true)
+  const [cashDay, setCashDay] = useState('')
+  const cashDays = useMemo(() => {
+    const set = new Set([...burialDays(m), ...donations.map((d) => d.created_at.slice(0, 10))])
+    return Array.from(set).sort().reverse()
+  }, [donations, m])
+  const cashDayValue = cashDay || cashDays[0] || ''
   const thanks = useMemo(() => thankYouRows(donations), [donations])
   const withPhone = thanks.filter((t) => t.phone).length
 
@@ -66,6 +73,28 @@ export default function Reports() {
           </div>
         ))}
       </div>
+
+      <Card
+        title="Booth cash-up"
+        subtitle="End-of-day reconciliation for the donation booth: totals by payment method, voided entries with reasons, per-recorder breakdown and the day's register."
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <Select value={cashDayValue} onChange={(e) => setCashDay(e.target.value)} className="h-10 w-auto">
+              {cashDays.map((d) => <option key={d} value={d}>{d}</option>)}
+            </Select>
+            <Button icon={<Printer className="h-4 w-4" />} onClick={() => {
+              printPages([<CashUpReport key="c" memorial={m} day={cashDayValue} donations={donations} />], 'A4')
+              supabase.rpc('log_event', { p_memorial: m.id, p_action: 'cashup_printed', p_details: { day: cashDayValue } }).then(() => {})
+            }}>Print / Save PDF</Button>
+          </div>
+        }
+      >
+        <div className="max-h-[900px] overflow-auto rounded-xl border border-stone-200 bg-stone-50 p-4 sm:p-8">
+          <div className="mx-auto rounded-lg bg-white p-6 shadow-sm sm:p-10" style={{ maxWidth: 860 }}>
+            <CashUpReport memorial={m} day={cashDayValue} donations={donations} />
+          </div>
+        </div>
+      </Card>
 
       <Card
         title="Final financial report"

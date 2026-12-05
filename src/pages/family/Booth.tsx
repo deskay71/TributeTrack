@@ -3,10 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Banknote,
+  Ban,
   CheckCircle2,
   Landmark,
   Lock,
   LogOut,
+  Pause,
+  Play,
   Printer,
   RefreshCw,
   Settings2,
@@ -14,7 +17,6 @@ import {
   Smartphone,
   UserRound,
   UsersRound,
-  Ban,
 } from 'lucide-react'
 import { LogoMark } from '../../components/Logo'
 import { PinPad } from '../../components/PinPad'
@@ -23,12 +25,12 @@ import { ReceiptPreview } from '../../components/Receipt'
 import { Alert, Button, Field, Input, MethodBadge, Modal, PageLoader, Segmented, Select, cx, useToast } from '../../components/ui'
 import { FittedMoney } from '../../components/FittedMoney'
 import { useAuth } from '../../lib/auth'
-import { clearBoothIdleLock, clearBoothLock, clearBoothSession, getBoothIdleLock, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothIdleLock, setBoothLock, type PrintPrefs } from '../../lib/booth'
-import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
+import { clearBoothBreak, clearBoothIdleLock, clearBoothLock, clearBoothSession, getBoothBreak, getBoothIdleLock, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothBreak, setBoothIdleLock, setBoothLock, type PrintPrefs } from '../../lib/booth'
+import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, VOID_REASONS, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { useMemorialData } from '../../lib/useMemorial'
-import type { BoothSessionToken, Donation, Method, Representative } from '../../lib/types'
+import type { BoothSession, BoothSessionToken, Donation, Method, Representative } from '../../lib/types'
 
 const QUICK = [20, 50, 100, 200, 500, 1000]
 const CATS = ['individual', 'family', 'group', 'church', 'company', 'association'] as const
@@ -348,7 +350,7 @@ function BoothConsole({
   onSessionLost: (msg: string) => void
   onExit: (pw: string) => Promise<boolean>
 }) {
-  const { memorial, beneficiaries, donations } = data
+  const { memorial, beneficiaries, donations, sessions } = data
   const m = memorial!
   const toast = useToast()
   const [f, setF] = useState<FormState>(blank)
@@ -360,6 +362,16 @@ function BoothConsole({
   const [exitOpen, setExitOpen] = useState(false)
   const [voiding, setVoiding] = useState<Donation | null>(null)
   const [voidReason, setVoidReason] = useState('')
+  // duplicate-entry warning: same donor + amount + method recorded today
+  const [duplicate, setDuplicate] = useState<Donation | null>(null)
+  // supervisor ending another recorder's session
+  const [ending, setEnding] = useState<BoothSession | null>(null)
+  const [endingBusy, setEndingBusy] = useState(false)
+  // break / handover mode: recording locked until the PIN is entered again
+  const [breakMode, setBreakMode] = useState(() => (session.memorial_id ? getBoothBreak(session.memorial_id) : false))
+  const [breakPin, setBreakPin] = useState('')
+  const [breakBusy, setBreakBusy] = useState(false)
+  const [breakErr, setBreakErr] = useState<string | null>(null)
   const nameRef = useRef<HTMLInputElement>(null)
 
   // idle re-lock: after 5 minutes with no user activity, the PIN screen
@@ -410,11 +422,72 @@ function BoothConsole({
     armIdle()
   }
 
+  // break / handover mode: put the booth on break (recording locks), resume
+  // with the PIN. Auto-resumes after 15 minutes so the booth is never stuck.
+  const BREAK_MS = 15 * 60 * 1000
+  useEffect(() => {
+    if (!breakMode) return
+    const t = window.setTimeout(() => resumeBreak(true), BREAK_MS)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [breakMode])
+
+  function startBreak() {
+    setBreakMode(true)
+    setBreakPin('')
+    setBreakErr(null)
+    if (session.memorial_id) setBoothBreak(session.memorial_id)
+  }
+
+  async function resumeBreak(auto = false) {
+    if (!breakMode || breakBusy) return
+    if (!auto) {
+      if (!breakPin) return
+      setBreakBusy(true)
+      setBreakErr(null)
+      const { data, error } = await supabase.rpc('verify_booth_pin', { p_token: session.token, p_pin: breakPin })
+      setBreakBusy(false)
+      if (error) {
+        if (/SESSION_ENDED/.test(error.message)) {
+          onSessionLost(errMsg(error))
+          return
+        }
+        setBreakErr(errMsg(error))
+        return
+      }
+      const r = data as { ok: boolean; error?: string }
+      if (!r.ok) return setBreakErr(r.error || 'Incorrect PIN.')
+      setBreakPin('')
+    }
+    if (session.memorial_id) clearBoothBreak(session.memorial_id)
+    setBreakMode(false)
+    setBreakErr(null)
+    armIdle()
+  }
+
   const mine = useMemo(() => donations.filter((d) => d.session_id === session.session_id), [donations, session.session_id])
   const mineTotal = mine.filter((d) => d.status === 'valid').reduce((a, b) => a + b.amount, 0)
   // supervisors oversee the whole booth: every donation recorded today,
   // across all recorders' sessions, so any entry can be voided
   const boothDonations = useMemo(() => donations.filter((d) => d.created_at.slice(0, 10) === todayKey()), [donations])
+  // per-recorder stats for the booth today (count, valid total, voids)
+  const recorderStats = useMemo(() => {
+    const map = new Map<string, { count: number; total: number; voids: number }>()
+    for (const d of boothDonations) {
+      const key = d.rep_name || 'Booth'
+      const e = map.get(key) ?? { count: 0, total: 0, voids: 0 }
+      e.count += 1
+      if (d.status === 'valid') e.total += Number(d.amount)
+      else e.voids += 1
+      map.set(key, e)
+    }
+    return [...map.entries()].map(([name, s]) => ({ name, ...s }))
+  }, [boothDonations])
+  // active booth sessions (for supervisor oversight and force-end)
+  const activeSessions = useMemo(
+    () => sessions.filter((s) => !s.ended_at && Date.now() - new Date(s.last_seen_at).getTime() < 10 * 60 * 1000),
+    [sessions],
+  )
   const outsideWindow = !burialDays(m).includes(todayKey())
 
   const knownDonors = useMemo(() => {
@@ -457,15 +530,27 @@ function BoothConsole({
       if (!f.transaction_id.trim()) return setErr('Enter the transaction ID.')
     }
     const r = recipient()
+    // duplicate-entry warning: same donor + amount + method recorded today
+    const dup = donations.find(
+      (d) => d.status === 'valid' && d.created_at.slice(0, 10) === todayKey() &&
+        d.donor_name.trim().toLowerCase() === f.donor_name.trim().toLowerCase() &&
+        Number(d.amount) === amount && d.method === f.method,
+    )
+    if (dup) return setDuplicate(dup)
+    await recordAnyway(r.type, r.name, amount, print)
+  }
+
+  async function recordAnyway(recipientType: string, recipientName: string | null, amount: number, print: boolean) {
     setBusy(true)
+    setErr(null)
     const { data: row, error } = await supabase.rpc('record_donation', {
       p_token: session.token,
       p_donor_name: f.donor_name,
       p_donor_phone: f.donor_phone,
       p_donor_category: f.donor_category,
       p_affiliation: f.affiliation,
-      p_recipient_type: r.type,
-      p_recipient_name: r.name,
+      p_recipient_type: recipientType,
+      p_recipient_name: recipientName,
       p_amount: amount,
       p_method: f.method,
       p_provider: f.provider || null,
@@ -488,11 +573,32 @@ function BoothConsole({
 
   async function doVoid() {
     if (!voiding) return
-    const { error } = await supabase.rpc('void_donation', { p_donation: voiding.id, p_reason: voidReason, p_token: session.token })
+    const reason = VOID_REASONS.find((r) => r.value === voidReason)?.label || voidReason
+    const { error } = await supabase.rpc('void_donation', { p_donation: voiding.id, p_reason: reason, p_token: session.token })
     if (error) return toast(errMsg(error), 'error')
     toast(`Receipt ${receiptNo(voiding.receipt_no)} voided.`)
     setVoiding(null)
     setVoidReason('')
+    data.reload()
+  }
+
+  async function endSession() {
+    if (!ending) return
+    setEndingBusy(true)
+    const { data, error } = await supabase.rpc('supervisor_end_session', { p_token: session.token, p_session_id: ending.id })
+    setEndingBusy(false)
+    if (error) {
+      if (/SESSION_ENDED/.test(error.message)) {
+        onSessionLost(errMsg(error))
+        return
+      }
+      toast(errMsg(error), 'error')
+      return
+    }
+    const r = data as { ok: boolean; error?: string; rep_name?: string }
+    if (!r.ok) return toast(r.error || 'Could not end that session.', 'error')
+    toast(`${r.rep_name || 'Recorder'}'s session ended.`)
+    setEnding(null)
     data.reload()
   }
 
@@ -524,6 +630,9 @@ function BoothConsole({
             </div>
             <button onClick={() => setPrefsOpen(true)} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label="Printer settings"><Settings2 className="h-5 w-5" /></button>
             <button onClick={() => data.reload()} className="hidden cursor-pointer rounded-lg p-2.5 text-white/80 hover:bg-white/10 sm:block" aria-label="Refresh"><RefreshCw className="h-5 w-5" /></button>
+            <button onClick={() => (breakMode ? resumeBreak(false) : startBreak())} className="cursor-pointer rounded-lg p-2 sm:p-2.5 text-white/80 hover:bg-white/10" aria-label={breakMode ? 'Resume recording' : 'Put booth on break'} title={breakMode ? 'Resume recording (PIN required)' : 'Cover break'}>
+              {breakMode ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
+            </button>
             <Button size="sm" variant="gold" onClick={onSignOut} icon={<LogOut className="h-4 w-4" />}>
               <span className="hidden sm:inline">Switch operator</span>
               <span className="sm:hidden">Sign out</span>
@@ -657,11 +766,22 @@ function BoothConsole({
             </div>
           )}
           {session.rep_role === 'supervisor' ? (
+            <>
             <div className="tt-card">
               <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
                 <h3 className="font-display text-sm font-bold">Booth donations</h3>
                 <span className="text-xs text-stone-500">{boothDonations.length} entries today</span>
               </div>
+              {recorderStats.length > 0 && (
+                <div className="flex flex-wrap gap-2 border-b border-stone-100 px-4 py-3">
+                  {recorderStats.map((s) => (
+                    <div key={s.name} className="flex min-w-0 items-center gap-2 rounded-lg bg-stone-50 px-2.5 py-1.5">
+                      <span className="truncate text-xs font-semibold text-stone-700">{s.name}</span>
+                      <span className="text-xs text-stone-400">{s.count} · <FittedMoney value={s.total} currency={m.currency} maxPx={13} />{s.voids > 0 ? ` · ${s.voids} voided` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
               {boothDonations.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-stone-500">No donations recorded at the booth today yet.</p>
               ) : (
@@ -688,6 +808,32 @@ function BoothConsole({
                 </ul>
               )}
             </div>
+            {session.rep_role === 'supervisor' && (
+              <div className="tt-card">
+                <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
+                  <h3 className="font-display text-sm font-bold">Recorders on duty</h3>
+                  <span className="text-xs text-stone-500">{activeSessions.length} active</span>
+                </div>
+                {activeSessions.filter((s) => s.id !== session.session_id).length === 0 ? (
+                  <p className="px-4 py-6 text-center text-sm text-stone-500">No other active booth sessions right now.</p>
+                ) : (
+                  <ul className="divide-y divide-stone-100">
+                    {activeSessions
+                      .filter((s) => s.id !== session.session_id)
+                      .map((s) => (
+                        <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-stone-900">{s.rep_name}</p>
+                            <p className="truncate text-xs text-stone-500">{s.rep_role === 'supervisor' ? 'Supervisor' : 'Recorder'} · {s.device_label || 'device'} · since {fmtTime(s.started_at)}</p>
+                          </div>
+                          <button onClick={() => setEnding(s)} className="shrink-0 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-50">End session</button>
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            </>
           ) : (
             <div className="tt-card">
               <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
@@ -741,10 +887,23 @@ function BoothConsole({
         </div>
       </Modal>
 
-      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle="The record is kept and marked void in all reports." footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" disabled={!voidReason.trim()} onClick={doVoid}>Void donation</Button></>}>
-        <Field label="Reason" required>
-          <Input autoFocus value={voidReason} onChange={(e) => setVoidReason(e.target.value)} placeholder="e.g. Wrong amount entered" />
+      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle="The record is kept and marked void in all reports." footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" disabled={!voidReason} onClick={doVoid}>Void donation</Button></>}>
+        <Field label="Reason" required hint="A standard reason keeps the records consistent across all reports.">
+          <Select value={voidReason} onChange={(e) => setVoidReason(e.target.value)} className="h-12">
+            <option value="">Select a reason</option>
+            {VOID_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </Select>
         </Field>
+      </Modal>
+
+      <Modal open={!!ending} onClose={() => setEnding(null)} size="sm" title="End recorder session" subtitle="This ends the recorder's booth session. Their recorded donations stay in the records." footer={<><Button variant="secondary" onClick={() => setEnding(null)}>Cancel</Button><Button variant="danger" loading={endingBusy} onClick={endSession}>End session</Button></>}>
+        <p className="text-sm text-stone-600">End the active booth session for <b>{ending?.rep_name}</b>? Other recorders keep recording.</p>
+      </Modal>
+
+      <Modal open={!!duplicate} onClose={() => setDuplicate(null)} size="sm" title="Possible duplicate" subtitle="A very similar donation was just recorded." footer={<><Button variant="secondary" onClick={() => setDuplicate(null)}>Cancel</Button><Button variant="danger" onClick={() => { setDuplicate(null); const r = recipient(); void recordAnyway(r.type, r.name, Number(f.amount), true) }}>Record anyway</Button></>}>
+        <Alert tone="warn">
+          <b>{duplicate?.donor_name}</b> · {duplicate ? money(duplicate.amount, m.currency) : ''} via {duplicate?.method === 'cash' ? 'Cash' : duplicate?.method === 'momo' ? 'MoMo' : 'Bank'} was already recorded as receipt <b>{duplicate ? receiptNo(duplicate.receipt_no) : ''}</b>. Record this one anyway?
+        </Alert>
       </Modal>
 
       {locked && (
@@ -757,6 +916,20 @@ function BoothConsole({
           err={lockErr}
           onSubmit={unlock}
           onExit={onExit}
+        />
+      )}
+      {breakMode && (
+        <IdleLockScreen
+          repName={session.rep_name}
+          role={session.rep_role}
+          pin={breakPin}
+          setPin={setBreakPin}
+          busy={breakBusy}
+          err={breakErr}
+          onSubmit={() => resumeBreak(false)}
+          onExit={onExit}
+          title="Booth on break"
+          body="Recording is paused for a break. Enter your PIN to resume. Recording unlocks automatically after 15 minutes if not resumed."
         />
       )}
 
@@ -775,6 +948,8 @@ function IdleLockScreen({
   err,
   onSubmit,
   onExit,
+  title,
+  body,
 }: {
   repName: string
   role: 'recorder' | 'supervisor'
@@ -784,6 +959,8 @@ function IdleLockScreen({
   err: string | null
   onSubmit: (pin: string) => void
   onExit: (pw: string) => Promise<boolean>
+  title?: string
+  body?: string
 }) {
   const [exitOpen, setExitOpen] = useState(false)
   return (
@@ -793,7 +970,7 @@ function IdleLockScreen({
           <LogoMark size={30} />
           <div>
             <p className="text-[11px] font-semibold tracking-wider text-stone-500 uppercase">Donation booth</p>
-            <p className="font-serif text-[15px] leading-tight text-maroon-900">Portal inactive</p>
+            <p className="font-serif text-[15px] leading-tight text-maroon-900">{title || 'Portal inactive'}</p>
           </div>
         </div>
         <Button variant="ghost" size="sm" icon={<Lock className="h-4 w-4" />} onClick={() => setExitOpen(true)}>Exit booth</Button>
@@ -802,8 +979,8 @@ function IdleLockScreen({
       <main className="mx-auto flex w-full max-w-sm flex-col items-center px-4 py-10">
         <div className="tt-card w-full p-6 text-center">
           <Lock className="mx-auto h-10 w-10 text-maroon-700" />
-          <h2 className="mt-4 font-display text-xl font-bold text-stone-900">Enter your PIN to resume</h2>
-          <p className="mt-1.5 text-sm text-stone-500">The booth has been inactive for over 5 minutes. Your session is still active — enter your PIN to keep recording as {repName}.</p>
+          <h2 className="mt-4 font-display text-xl font-bold text-stone-900">{title ? 'Enter your PIN to resume' : 'Enter your PIN to resume'}</h2>
+          <p className="mt-1.5 text-sm text-stone-500">{body || `The booth has been inactive for over 5 minutes. Your session is still active — enter your PIN to keep recording as ${repName}.`}</p>
         </div>
         {err && <Alert tone="error" className="mt-4 w-full">{err}</Alert>}
         <div className="mt-4 w-full">

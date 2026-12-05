@@ -48,6 +48,23 @@ export function clearBoothIdleLock(memorialId: string) {
   localStorage.removeItem(idleKey(memorialId))
 }
 
+/** Break / handover mode: the recorder pauses recording and locks the booth
+ *  until the PIN is entered again to resume. */
+const breakKey = (memorialId: string) => `tt-booth-break-${memorialId}`
+export function getBoothBreak(memorialId: string): boolean {
+  try {
+    return localStorage.getItem(breakKey(memorialId)) != null
+  } catch {
+    return false
+  }
+}
+export function setBoothBreak(memorialId: string) {
+  localStorage.setItem(breakKey(memorialId), new Date().toISOString())
+}
+export function clearBoothBreak(memorialId: string) {
+  localStorage.removeItem(breakKey(memorialId))
+}
+
 export interface PrintPrefs {
   orientation: 'A7-landscape' | 'A7-portrait'
   mono: boolean

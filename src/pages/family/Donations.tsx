@@ -4,7 +4,7 @@ import { useMemorialCtx } from './MemorialLayout'
 import { Badge, Button, Card, Empty, Field, Input, MethodBadge, Modal, Select, cx, useToast } from '../../components/ui'
 import { ReceiptPreview } from '../../components/Receipt'
 import { FittedMoney } from '../../components/FittedMoney'
-import { CATEGORY_LABEL, METHOD_LABEL, burialDays, dayKey, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
+import { CATEGORY_LABEL, METHOD_LABEL, VOID_REASONS, burialDays, dayKey, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
 import { errMsg, supabase } from '../../lib/supabase'
 import { exportDonationsXlsx } from '../../lib/excel'
@@ -51,7 +51,8 @@ export default function Donations() {
   async function doVoid() {
     if (!voiding) return
     setBusy(true)
-    const { error } = await supabase.rpc('void_donation', { p_donation: voiding.id, p_reason: reason, p_token: null })
+    const reasonText = VOID_REASONS.find((r) => r.value === reason)?.label || reason
+    const { error } = await supabase.rpc('void_donation', { p_donation: voiding.id, p_reason: reasonText, p_token: null })
     setBusy(false)
     if (error) return toast(errMsg(error), 'error')
     toast(`Receipt ${receiptNo(voiding.receipt_no)} voided.`)
@@ -198,9 +199,12 @@ export default function Donations() {
         )}
       </Modal>
 
-      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle={voiding ? <>{voiding.donor_name}, <FittedMoney value={voiding.amount} currency={m.currency} maxPx={14} /></> : ''} footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!reason.trim()} onClick={doVoid}>Void donation</Button></>}>
-        <Field label="Reason for voiding" required hint="The donation stays in the records, excluded from totals.">
-          <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Duplicate entry" />
+      <Modal open={!!voiding} onClose={() => setVoiding(null)} size="sm" title={`Void receipt ${voiding ? receiptNo(voiding.receipt_no) : ''}`} subtitle={voiding ? <>{voiding.donor_name}, <FittedMoney value={voiding.amount} currency={m.currency} maxPx={14} /></> : ''} footer={<><Button variant="secondary" onClick={() => setVoiding(null)}>Cancel</Button><Button variant="danger" loading={busy} disabled={!reason} onClick={doVoid}>Void donation</Button></>}>
+        <Field label="Reason for voiding" required hint="The donation stays in the records, excluded from totals. A standard reason keeps reports consistent.">
+          <Select value={reason} onChange={(e) => setReason(e.target.value)} className="h-12">
+            <option value="">Select a reason</option>
+            {VOID_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </Select>
         </Field>
       </Modal>
     </div>
