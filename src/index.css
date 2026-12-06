@@ -31,6 +31,11 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Prevent iOS/Android from zooming the page when scrolling or tapping,
+       and stop Safari from auto-zooming when an input is focused. */
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-ivory text-ink font-sans antialiased;
@@ -47,7 +52,7 @@
 
 @layer components {
   .tt-input {
-    @apply w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-maroon-600 focus:ring-4 focus:ring-maroon-600/10 disabled:bg-stone-100 disabled:text-stone-500;
+    @apply w-full rounded-lg border border-stone-300 bg-white px-3.5 py-2.5 text-[16px] text-ink shadow-sm outline-none transition placeholder:text-stone-400 focus:border-maroon-600 focus:ring-4 focus:ring-maroon-600/10 disabled:bg-stone-100 disabled:text-stone-500;
   }
   .tt-label {
     @apply mb-1.5 block text-[13px] font-semibold tracking-wide text-stone-700;

@@ -15,20 +15,21 @@ import {
 } from 'lucide-react'
 import { AccountMenu } from '../../components/AppHeader'
 import { LogoMark } from '../../components/Logo'
+import { TourProvider } from '../../components/Tour'
 import { Alert, Button, LiveDot, PageLoader, StatusBadge, cx } from '../../components/ui'
 import { useMemorialData, type MemorialData } from '../../lib/useMemorial'
 import { burialRange } from '../../lib/format'
 import { photoUrl } from '../../lib/supabase'
 
 const nav = [
-  { to: '', label: 'Live overview', icon: LayoutDashboard, end: true },
-  { to: 'boothboard', label: 'Booth board', icon: Radio },
-  { to: 'donations', label: 'Donations', icon: ReceiptText },
-  { to: 'disbursements', label: 'Disbursements', icon: HandCoins },
-  { to: 'team', label: 'Team and recipients', icon: UsersRound },
-  { to: 'reports', label: 'Reports and exports', icon: FileBarChart2 },
-  { to: 'activity', label: 'Activity log', icon: ClipboardList },
-  { to: 'settings', label: 'Memorial settings', icon: SettingsIcon },
+  { to: '', label: 'Live overview', icon: LayoutDashboard, end: true, tour: 'nav-overview' },
+  { to: 'boothboard', label: 'Booth board', icon: Radio, tour: 'nav-boothboard' },
+  { to: 'donations', label: 'Donations', icon: ReceiptText, tour: 'nav-donations' },
+  { to: 'disbursements', label: 'Disbursements', icon: HandCoins, tour: 'nav-disbursements' },
+  { to: 'team', label: 'Team and recipients', icon: UsersRound, tour: 'nav-team' },
+  { to: 'reports', label: 'Reports and exports', icon: FileBarChart2, tour: 'nav-reports' },
+  { to: 'activity', label: 'Activity log', icon: ClipboardList, tour: 'nav-activity' },
+  { to: 'settings', label: 'Memorial settings', icon: SettingsIcon, tour: 'nav-settings' },
 ]
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -54,6 +55,7 @@ export default function MemorialLayout() {
   const img = photoUrl(memorial.photo_path)
 
   return (
+    <TourProvider>
     <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[272px_1fr]">
       {/* sidebar */}
       <aside className="tt-no-print hidden border-r border-stone-200 bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
@@ -81,6 +83,7 @@ export default function MemorialLayout() {
               key={n.to}
               to={n.to}
               end={n.end}
+              data-tour={n.tour}
               className={({ isActive }) =>
                 cx('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition', isActive ? 'bg-maroon-50 text-maroon-800' : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900')
               }
@@ -91,7 +94,7 @@ export default function MemorialLayout() {
           ))}
         </nav>
         <div className="space-y-2 border-t border-stone-100 p-4">
-          <Link to={approved ? `/booth/${memorial.id}` : '#'} onClick={(e) => !approved && e.preventDefault()}>
+            <Link to={approved ? `/booth/${memorial.id}` : '#'} onClick={(e) => !approved && e.preventDefault()} data-tour="open-booth">
             <Button className="w-full" size="lg" disabled={!approved} icon={<Store className="h-4.5 w-4.5" />}>Open donation booth</Button>
           </Link>
           <Link to="/app" className="flex items-center justify-center gap-1.5 pt-1 text-xs font-medium text-stone-500 hover:text-maroon-800">
@@ -134,7 +137,7 @@ export default function MemorialLayout() {
           {/* mobile nav */}
           <nav className="flex gap-1 overflow-x-auto px-3 pb-2 lg:hidden">
             {nav.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold', isActive ? 'bg-maroon-800 text-white' : 'text-stone-600 hover:bg-stone-100')}>
+              <NavLink key={n.to} to={n.to} end={n.end} data-tour={n.tour} className={({ isActive }) => cx('flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-semibold', isActive ? 'bg-maroon-800 text-white' : 'text-stone-600 hover:bg-stone-100')}>
                 <n.icon className="h-4 w-4" />
                 {n.label.replace(' and recipients', '').replace(' and exports', '').replace('Memorial ', '')}
               </NavLink>
@@ -170,5 +173,6 @@ export default function MemorialLayout() {
         )}
       </div>
     </div>
+    </TourProvider>
   )
 }
