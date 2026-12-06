@@ -68,7 +68,9 @@ export async function printPages(pages: ReactNode[], size: PageSize = 'A7-landsc
   await new Promise((r) => setTimeout(r, 60))
   await waitForAssets(host)
   document.body.classList.add('tt-printing')
-  // Set the document title so the print-to-PDF filename is meaningful.
+  // Set the document title so the print-to-PDF filename is meaningful. The
+  // title must be committed by the browser before print() is called, so we
+  // set it here and wait a frame before opening the print dialog.
   const prevTitle = document.title
   if (filename) document.title = filename
   const cleanup = () => {
@@ -77,6 +79,8 @@ export async function printPages(pages: ReactNode[], size: PageSize = 'A7-landsc
     window.removeEventListener('afterprint', cleanup)
   }
   window.addEventListener('afterprint', cleanup)
+  // Let the browser process the title change, then print.
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
   window.print()
   // Some mobile browsers return immediately; keep the content mounted until afterprint fires.
   setTimeout(() => {
