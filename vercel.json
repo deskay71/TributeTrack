@@ -3,5 +3,5 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!assets/|favicon|logo|manifest|icons/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!assets/|favicon|logo|manifest|icons/|sw\\.js|offline\\.html).*)", "destination": "/index.html" }]
 }

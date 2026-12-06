@@ -5,6 +5,7 @@ import { PageLoader, ToastProvider } from './components/ui'
 import { Preloader } from './components/Preloader'
 import { BoothLockGuard } from './components/BoothLockGuard'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { SWRegister } from './components/SWRegister'
 import { useTableLabels } from './lib/tableLabels'
 
 const Landing = lazy(() => import('./pages/Landing'))
@@ -110,6 +111,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
+          <SWRegister />
           <Shell />
         </ToastProvider>
       </AuthProvider>
