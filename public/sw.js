@@ -87,14 +87,20 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Other same-origin static files: cache-first with network fallback
+  // NOTE: wrap the network fetch in try/catch so a failed request falls back
+  // to cache/offline instead of rejecting respondWith (which logs "Failed to fetch").
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE)
       const cached = await cache.match(req)
       if (cached) return cached
-      const net = await fetch(req)
-      if (net && net.ok) cache.put(req, net.clone())
-      return net
+      try {
+        const net = await fetch(req)
+        if (net && net.ok) cache.put(req, net.clone())
+        return net
+      } catch {
+        return caches.match(req) || (await caches.match('/offline.html'))
+      }
     })(),
   )
 })
