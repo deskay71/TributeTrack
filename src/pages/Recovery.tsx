@@ -10,8 +10,14 @@ type Phase = 'verifying' | 'ready' | 'error' | 'done'
 export default function Recovery() {
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const tokenHash = params.get('token_hash') || params.get('token') || ''
-  const [phase, setPhase] = useState<Phase>(tokenHash ? 'verifying' : 'error')
+  // Support both the token_hash path (one_time_tokens table lookup) and the
+  // token + email path (direct recovery_token column comparison).
+  const email = params.get('email') || ''
+  const token = params.get('token') || ''
+  const tokenHash = params.get('token_hash') || ''
+  const [phase, setPhase] = useState<Phase>(
+    (email && token) || tokenHash ? 'verifying' : 'error'
+  )
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,15 +26,13 @@ export default function Recovery() {
   // Verify the recovery token on mount — this establishes a GoTrue session
   // and clears the stale Redis cache entry for the user.
   useEffect(() => {
-    if (!tokenHash) {
-      setPhase('error')
-      setError('No recovery token found in the link.')
-      return
-    }
-    let active = true
-    supabase.auth
-      .verifyOtp({ token_hash: tokenHash, type: 'recovery' })
-      .then(({ error }) => {
+    if ((email && token) || tokenHash) {
+      let active = true
+      const verifyPromise =
+        email && token
+          ? supabase.auth.verifyOtp({ email, token, type: 'recovery' })
+          : supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+      verifyPromise.then(({ error }) => {
         if (!active) return
         if (error) {
           setPhase('error')
@@ -37,10 +41,14 @@ export default function Recovery() {
           setPhase('ready')
         }
       })
-    return () => {
-      active = false
+      return () => {
+        active = false
+      }
+    } else {
+      setPhase('error')
+      setError('No recovery token found in the link.')
     }
-  }, [tokenHash])
+  }, [email, token, tokenHash])
 
   async function submit(e: FormEvent) {
     e.preventDefault()
