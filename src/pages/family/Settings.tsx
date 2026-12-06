@@ -4,12 +4,14 @@ import { Copy, ExternalLink, Megaphone, MonitorPlay, RefreshCw, Trash2 } from 'l
 import { useMemorialCtx } from './MemorialLayout'
 import { Alert, Button, Card, Input, useToast } from '../../components/ui'
 import { MemorialEditor } from '../../components/MemorialEditor'
+import { useTour } from '../../components/Tour'
 import { errMsg, supabase } from '../../lib/supabase'
 
 export default function Settings() {
   const { memorial, setMemorial, reload } = useMemorialCtx()
   const m = memorial!
   const toast = useToast()
+  const { openTour } = useTour()
   const nav = useNavigate()
   const link = `${window.location.origin}/live/${m.display_token}`
   const announcerLink = `${window.location.origin}/announce/${m.display_token}`
@@ -48,7 +50,7 @@ export default function Settings() {
         {m.status === 'approved' || m.status === 'closed' ? (
           <div className="space-y-4">
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input readOnly value={link} className="font-mono text-[13px]" onFocus={(e) => e.target.select()} />
+              <Input readOnly value={link} className="font-mono text-[16px]" onFocus={(e) => e.target.select()} />
               <div className="flex gap-2">
                 <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={() => { navigator.clipboard?.writeText(link); toast('Link copied.') }}>Copy</Button>
                 <a href={link} target="_blank" rel="noreferrer"><Button icon={<ExternalLink className="h-4 w-4" />}>Open</Button></a>
@@ -70,7 +72,7 @@ export default function Settings() {
       <Card title="Announcer display (donation caller)" subtitle="Open this private link on the announcer's screen. Donations are listed largest first with the supporter's note, and can be checked off once announced. No login required, so share it only with the announcer.">
         {m.status === 'approved' || m.status === 'closed' ? (
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Input readOnly value={announcerLink} className="font-mono text-[13px]" onFocus={(e) => e.target.select()} />
+            <Input readOnly value={announcerLink} className="font-mono text-[16px]" onFocus={(e) => e.target.select()} />
             <div className="flex gap-2">
               <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={() => { navigator.clipboard?.writeText(announcerLink); toast('Link copied.') }}>Copy</Button>
               <a href={announcerLink} target="_blank" rel="noreferrer"><Button icon={<Megaphone className="h-4 w-4" />}>Open</Button></a>
@@ -89,6 +91,13 @@ export default function Settings() {
           toast('Memorial updated.')
         }}
       />
+
+      <Card title="Onboarding tour" subtitle="Replay the guided tour of the memorial dashboard.">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-stone-500">A step-by-step walkthrough of every tab and button, with the option to skip.</p>
+          <Button variant="secondary" icon={<RefreshCw className="h-4 w-4" />} onClick={openTour}>Replay tour</Button>
+        </div>
+      </Card>
 
       {(m.status === 'pending' || m.status === 'rejected') && (
         <Card title="Delete memorial">
