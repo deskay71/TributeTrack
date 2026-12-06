@@ -50,8 +50,10 @@ const PAGE_CSS: Record<PageSize, string> = {
   A4: '@page { size: A4; margin: 12mm; } @media print { .tt-print-page { width: 100%; } }',
 }
 
-/** Renders the given pages off-screen and opens the system print dialog. */
-export async function printPages(pages: ReactNode[], size: PageSize = 'A7-landscape') {
+/** Renders the given pages off-screen and opens the system print dialog.
+ * If `filename` is given, the document title is set to it so the browser's
+ * "Save as PDF" uses it as the default file name (restored after printing). */
+export async function printPages(pages: ReactNode[], size: PageSize = 'A7-landscape', filename?: string) {
   const { host, root } = ensureHost()
   setPageStyle(PAGE_CSS[size])
   root.render(
@@ -66,8 +68,12 @@ export async function printPages(pages: ReactNode[], size: PageSize = 'A7-landsc
   await new Promise((r) => setTimeout(r, 60))
   await waitForAssets(host)
   document.body.classList.add('tt-printing')
+  // Set the document title so the print-to-PDF filename is meaningful.
+  const prevTitle = document.title
+  if (filename) document.title = filename
   const cleanup = () => {
     document.body.classList.remove('tt-printing')
+    document.title = prevTitle
     window.removeEventListener('afterprint', cleanup)
   }
   window.addEventListener('afterprint', cleanup)
