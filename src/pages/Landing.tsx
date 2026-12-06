@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   BadgeCheck,
+  Download,
   BarChart3,
   BatteryCharging,
   FileSpreadsheet,
@@ -17,6 +18,7 @@ import { Logo, LogoMark } from '../components/Logo'
 import { Button, LiveDot } from '../components/ui'
 import { ReceiptPreview } from '../components/Receipt'
 import { useAuth } from '../lib/auth'
+import { useInstallPrompt } from '../lib/pwa'
 import { useEffect, useState } from 'react'
 
 const demoMemorial = {
@@ -72,6 +74,7 @@ const steps = [
 export default function Landing() {
   const { profile } = useAuth()
   const receiptW = useWidth(520)
+  const { canInstall, promptInstall } = useInstallPrompt()
   const dash = profile ? (profile.role === 'admin' ? '/admin' : '/app') : null
 
   return (
@@ -131,6 +134,11 @@ export default function Landing() {
               <a href="#how">
                 <Button size="lg" variant="secondary">See how it works</Button>
               </a>
+              {canInstall && (
+                <Button size="lg" variant="secondary" icon={<Download className="h-4.5 w-4.5" />} onClick={promptInstall}>
+                  Install the app
+                </Button>
+              )}
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-stone-200 pt-6">
               {[
