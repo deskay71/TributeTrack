@@ -98,6 +98,7 @@ export function MemorialEditor({ initial, onSaved, submitLabel = 'Submit for app
     setError(null)
     if (!f.deceased_name.trim()) return setError('Enter the name of the deceased.')
     if (!photo && !photoFile) return setError('Upload a portrait of the deceased. It appears on every receipt.')
+    if (!photo2 && !photo2File) return setError('Upload the second photo of the deceased. Both photos are required to submit a memorial.')
     const age = f.age ? Number(f.age) : null
     if (age != null && (isNaN(age) || age < 0 || age > 130)) return setError('Enter a valid age.')
     setBusy(true)
@@ -145,7 +146,7 @@ export function MemorialEditor({ initial, onSaved, submitLabel = 'Submit for app
             <Input type="number" inputMode="numeric" min={0} max={130} value={f.age} onChange={set('age')} placeholder="e.g. 62" />
           </Field>
           <PhotoPicker label="Portrait (required)" hint="A clear head-and-shoulders photo. It appears on the right side of every receipt." value={photo} file={photoFile} onFile={setPhotoFile} onClear={() => { setPhoto(null); setPhotoFile(null) }} />
-          <PhotoPicker round label="Small round photo (optional)" hint="Often a younger photo. Shown in the circle beside the blessing. The portrait is used if left empty." value={photo2} file={photo2File} onFile={setPhoto2File} onClear={() => { setPhoto2(null); setPhoto2File(null) }} />
+          <PhotoPicker round label="Second photo (required)" hint="Often a younger photo. Shown in the circle beside the blessing. Both photos must be uploaded to submit." value={photo2} file={photo2File} onFile={setPhoto2File} onClear={() => { setPhoto2(null); setPhoto2File(null) }} />
         </section>
 
         <section className="tt-card space-y-5 p-5 sm:p-6">
