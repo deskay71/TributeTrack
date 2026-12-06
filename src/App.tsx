@@ -11,6 +11,7 @@ import { useTableLabels } from './lib/tableLabels'
 const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
 const Register = lazy(() => import('./pages/Register'))
+const Recovery = lazy(() => import('./pages/Recovery'))
 const LiveDisplay = lazy(() => import('./pages/LiveDisplay'))
 const AnnouncerDisplay = lazy(() => import('./pages/AnnouncerDisplay'))
 const FamilyHome = lazy(() => import('./pages/family/FamilyHome'))
@@ -72,6 +73,7 @@ function Shell() {
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/recovery" element={<Recovery />} />
             <Route path="/live/:token" element={<LiveDisplay />} />
             <Route path="/announce/:token" element={<AnnouncerDisplay />} />
             <Route path="/account" element={<RequireAuth><BoothLockGuard><Account /></BoothLockGuard></RequireAuth>} />
