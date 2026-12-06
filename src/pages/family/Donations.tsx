@@ -6,6 +6,7 @@ import { ReceiptPreview } from '../../components/Receipt'
 import { FittedMoney } from '../../components/FittedMoney'
 import { CATEGORY_LABEL, METHOD_LABEL, VOID_REASONS, burialDays, dayKey, fmtDate, fmtDateTime, fmtTime, receiptNo, recipientLabel } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
+import { downloadReceiptPdf } from '../../lib/downloadReceipt'
 import { errMsg, supabase } from '../../lib/supabase'
 import { exportDonationsXlsx } from '../../lib/excel'
 import type { Donation } from '../../lib/types'
@@ -145,6 +146,7 @@ export default function Donations() {
                     <td>
                       <div className="flex justify-end gap-1">
                         <button onClick={() => setView(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-800" title="View"><Eye className="h-4 w-4" /></button>
+                        <button onClick={() => downloadReceiptPdf(m, d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" title="Download PDF"><Download className="h-4 w-4" /></button>
                         <button onClick={() => printDonationReceipts(m, [d])} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" title="Print receipt"><Printer className="h-4 w-4" /></button>
                         {d.status === 'valid' && (
                           <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" title="Void"><Ban className="h-4 w-4" /></button>
@@ -168,7 +170,7 @@ export default function Donations() {
         )}
       </Card>
 
-      <Modal open={!!view} onClose={() => setView(null)} size="lg" title={view ? `Receipt ${receiptNo(view.receipt_no)}` : ''} footer={view && <Button icon={<Printer className="h-4 w-4" />} onClick={() => printDonationReceipts(m, [view])}>Print receipt</Button>}>
+      <Modal open={!!view} onClose={() => setView(null)} size="lg" title={view ? `Receipt ${receiptNo(view.receipt_no)}` : ''} footer={view && <div className="flex gap-2"><Button variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => downloadReceiptPdf(m, view)}>Download PDF</Button><Button icon={<Printer className="h-4 w-4" />} onClick={() => printDonationReceipts(m, [view])}>Print receipt</Button></div>}>
         {view && (
           <div className="space-y-5">
             <div className="flex justify-center"><ReceiptPreview width={560} memorial={m} donation={view} /></div>
