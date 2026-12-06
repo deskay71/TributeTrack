@@ -1,5 +1,5 @@
 /* TributeTrack service worker — offline app shell + runtime caching */
-const CACHE = 'tt-pwa-v1'
+const CACHE = 'tt-pwa-v2'
 const PRECACHE = [
   '/',
   '/index.html',
@@ -48,11 +48,14 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         try {
           const net = await fetch(req)
-          const cache = await caches.open(CACHE)
-          cache.put('/index.html', net.clone())
+          if (net && net.ok) {
+            const cache = await caches.open(CACHE)
+            cache.put('/index.html', net.clone())
+          }
           return net
         } catch {
-          const shell = await caches.match('/index.html')
+          const cache = await caches.open(CACHE)
+          const shell = await cache.match('/index.html')
           if (shell) return shell
           return caches.match('/offline.html')
         }
@@ -61,18 +64,23 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Hashed build assets: stale-while-revalidate
+  // Hashed build assets: stale-while-revalidate.
+  // NOTE: respondWith must receive a real Response — never a promise resolving to undefined.
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE)
         const cached = await cache.match(req)
-        const net = fetch(req)
-          .then((res) => {
-            if (res && res.ok) cache.put(req, res.clone())
-          })
-          .catch(() => {})
-        return cached || net
+        const network = fetch(req).then((res) => {
+          if (res && res.ok) cache.put(req, res.clone())
+          return res
+        })
+        if (cached) {
+          // Serve the cached asset now and refresh in the background.
+          network.catch(() => {})
+          return cached
+        }
+        return network
       })(),
     )
     return
