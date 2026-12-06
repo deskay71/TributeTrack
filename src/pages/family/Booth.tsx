@@ -5,6 +5,7 @@ import {
   Banknote,
   Ban,
   CheckCircle2,
+  Download,
   Landmark,
   Lock,
   LogOut,
@@ -30,6 +31,7 @@ import { useAmountHidden } from '../../lib/useAmountHidden'
 import { clearBoothBreak, clearBoothIdleLock, clearBoothLock, clearBoothSession, getBoothBreak, getBoothIdleLock, getBoothSession, getPrintPrefs, saveBoothSession, savePrintPrefs, setBoothBreak, setBoothIdleLock, setBoothLock, type PrintPrefs } from '../../lib/booth'
 import { BANKS, CATEGORY_LABEL, MOMO_PROVIDERS, RELATIONSHIP_LABEL, VOID_REASONS, burialDays, deviceLabel, fmtTime, money, receiptNo, recipientLabel, todayKey } from '../../lib/format'
 import { printDonationReceipts } from '../../lib/receipts'
+import { downloadReceiptPdf } from '../../lib/downloadReceipt'
 import { errMsg, photoUrl, supabase } from '../../lib/supabase'
 import { useMemorialData } from '../../lib/useMemorial'
 import type { BoothSession, BoothSessionToken, Donation, Method, Representative } from '../../lib/types'
@@ -765,7 +767,10 @@ function BoothConsole({
               </div>
               <div className="p-4">
                 <ReceiptPreview width={346} memorial={m} donation={last} mono={prefs.mono} />
-                <Button className="mt-3 w-full" variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => printDonationReceipts(m, [last], session.rep_name)}>Print receipt</Button>
+                <div className="mt-3 flex gap-2">
+                  <Button className="flex-1" variant="secondary" icon={<Printer className="h-4 w-4" />} onClick={() => printDonationReceipts(m, [last], session.rep_name)}>Print</Button>
+                  <Button className="flex-1" variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => downloadReceiptPdf(m, last)}>Download PDF</Button>
+                </div>
               </div>
             </div>
           )}
@@ -801,6 +806,7 @@ function BoothConsole({
                       <div className="min-w-0 text-right">
                         <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} minPx={8} hidden={hidden} /></p>
                         <div className="mt-1 flex justify-end gap-1">
+                          <button onClick={() => downloadReceiptPdf(m, d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Download PDF"><Download className="h-4 w-4" /></button>
                           <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
                           {d.status === 'valid' && (
                             <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" aria-label="Void"><Ban className="h-4 w-4" /></button>
@@ -858,6 +864,7 @@ function BoothConsole({
                       <div className="min-w-0 text-right">
                         <p className="text-sm font-bold"><FittedMoney value={d.amount} currency={m.currency} maxPx={16} minPx={8} hidden={hidden} /></p>
                         <div className="mt-1 flex justify-end gap-1">
+                          <button onClick={() => downloadReceiptPdf(m, d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Download PDF"><Download className="h-4 w-4" /></button>
                           <button onClick={() => printDonationReceipts(m, [d], session.rep_name)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-stone-100 hover:text-maroon-800" aria-label="Reprint"><Printer className="h-4 w-4" /></button>
                           {session.rep_role === 'supervisor' && d.status === 'valid' && (
                             <button onClick={() => setVoiding(d)} className="cursor-pointer rounded-md p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-700" aria-label="Void"><Ban className="h-4 w-4" /></button>
